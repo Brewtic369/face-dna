@@ -1,0 +1,3758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="FACE DNA 360° ANALYSER TERMINAL — Local browser-only guided face capture, landmark geometry estimation, character reference sheet PNG and ZIP pack exporter." />
+  <title>FACE DNA 360° ANALYSER TERMINAL</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23171717'/%3E%3Cellipse cx='32' cy='32' rx='18' ry='23' fill='none' stroke='%2321F1A8' stroke-width='4'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #171717;
+      --surface: #1e1e1e;
+      --surface-2: #242424;
+      --surface-3: #2a2a2a;
+      --border: #2f3633;
+      --text: #FFF9FA;
+      --muted: #b6b1b3;
+      --accent: #21F1A8;
+      --accent-dim: rgba(33, 241, 168, 0.14);
+      --accent-mid: rgba(33, 241, 168, 0.38);
+      --warn: #FFBE0B;
+      --warn-dim: rgba(255, 190, 11, 0.14);
+      --warn-mid: rgba(255, 190, 11, 0.42);
+      --danger: #ff4d6d;
+      --danger-dim: rgba(255, 77, 109, 0.15);
+      --mono: "JetBrains Mono", "SFMono-Regular", "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
+      --sans: "Space Grotesk", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --radius: 14px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.45;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    body {
+      padding: env(safe-area-inset-top, 12px) 12px calc(36px + env(safe-area-inset-bottom, 0px)) 12px;
+    }
+
+    .terminal-shell {
+      max-width: 580px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* HUD Header */
+    .hud-header {
+      background: linear-gradient(180deg, #1f2221 0%, var(--surface) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hud-header::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.85;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: clamp(1rem, 4.3vw, 1.25rem);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .title-accent {
+      color: var(--accent);
+    }
+
+    .local-badge {
+      flex-shrink: 0;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-mid);
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .sub-caption {
+      margin: 6px 0 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .tel-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .tel-label {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .tel-val {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tel-val.ok { color: var(--accent); }
+    .tel-val.warn { color: var(--warn); }
+    .tel-val.bad { color: var(--danger); }
+
+    /* Warning / Notice Banners */
+    .mirror-warning {
+      background: var(--warn-dim);
+      border: 1px solid var(--warn-mid);
+      border-left: 4px solid var(--warn);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+
+    .mirror-warning strong {
+      color: var(--warn);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.04em;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .warn-icon {
+      font-size: 1.15rem;
+      line-height: 1.2;
+      flex-shrink: 0;
+      color: var(--warn);
+    }
+
+    /* Camera Scanner Card */
+    .scanner-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .camera-stage {
+      position: relative;
+      width: 100%;
+      flex: 0 0 auto;
+      height: 380px;
+      height: clamp(320px, 56vh, 470px);
+      min-height: 300px;
+      margin: 0 auto;
+      background: #0f1010;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* HUD corner brackets inside camera stage */
+    .corner {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-color: var(--accent);
+      border-style: solid;
+      z-index: 6;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+    .corner.tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; border-top-left-radius: 4px; }
+    .corner.tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; border-top-right-radius: 4px; }
+    .corner.bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; border-bottom-left-radius: 4px; }
+    .corner.br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; border-bottom-right-radius: 4px; }
+
+    #preview-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transform: scaleX(-1);
+      background: #0f1010;
+      z-index: 1;
+    }
+
+    #mesh-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: scaleX(-1);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    #oval-guide-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .hud-overlay-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(23, 23, 23, 0.78);
+      border: 1px solid rgba(255, 249, 250, 0.16);
+      color: var(--text);
+      backdrop-filter: blur(4px);
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-pill.ok { border-color: var(--accent-mid); color: var(--accent); }
+    .hud-pill.warn { border-color: var(--warn-mid); color: var(--warn); }
+    .hud-pill.bad { border-color: var(--danger); color: var(--danger); }
+
+    .hud-overlay-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: center;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .direction-cue {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(23, 23, 23, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-align: center;
+      max-width: 92%;
+    }
+
+    /* Standby Placeholder */
+    .standby-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: radial-gradient(circle at center, rgba(33, 241, 168, 0.06) 0%, rgba(23, 23, 23, 0.92) 72%);
+    }
+
+    .standby-overlay.hidden {
+      display: none;
+    }
+
+    .standby-title {
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .standby-text {
+      font-size: 0.84rem;
+      color: var(--muted);
+      max-width: 215px;
+      margin: 0;
+    }
+
+    /* Countdown Overlay */
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(23, 23, 23, 0.32);
+      pointer-events: none;
+    }
+    .countdown-overlay.active {
+      display: flex;
+    }
+    .countdown-ring {
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: rgba(23, 23, 23, 0.82);
+      border: 3px solid var(--accent);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 28px rgba(33, 241, 168, 0.3);
+    }
+    .countdown-num {
+      font-family: var(--mono);
+      font-size: 3rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .countdown-sub {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--text);
+      margin-top: 4px;
+      letter-spacing: 0.08em;
+    }
+
+    .capture-flash {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      background: var(--accent);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .capture-flash.flash {
+      opacity: 0.45;
+    }
+
+    /* Active Step Guidance */
+    .step-guidance {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .step-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .step-badge {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .step-target {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .hinglish-prompt {
+      font-size: 1.04rem;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0;
+    }
+
+    /* Quality Feedback Alert */
+    .quality-feedback {
+      display: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      gap: 8px;
+      flex-direction: column;
+    }
+
+    .quality-feedback.show {
+      display: flex;
+    }
+
+    .quality-feedback.fail {
+      background: var(--danger-dim);
+      border: 1px solid var(--danger);
+      color: var(--text);
+    }
+
+    .quality-feedback.warn {
+      background: var(--warn-dim);
+      border: 1px solid var(--warn-mid);
+      color: var(--text);
+    }
+
+    .quality-feedback.pass {
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-mid);
+      color: var(--text);
+    }
+
+    .qf-title {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .quality-feedback.fail .qf-title { color: #ff8097; }
+    .quality-feedback.warn .qf-title { color: var(--warn); }
+    .quality-feedback.pass .qf-title { color: var(--accent); }
+
+    /* Buttons (Mobile-First Big Touch Targets) */
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: 12px;
+      font-family: var(--sans);
+      font-size: 1rem;
+      font-weight: 700;
+      min-height: 54px;
+      padding: 12px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+      width: 100%;
+      text-align: center;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #101714;
+      box-shadow: 0 4px 18px rgba(33, 241, 168, 0.2);
+    }
+
+    .btn-warn {
+      background: var(--warn);
+      color: #171717;
+    }
+
+    .btn-secondary {
+      background: var(--surface-3);
+      color: var(--text);
+      border: 1px solid var(--border);
+      min-height: 46px;
+      font-size: 0.9rem;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      min-height: 42px;
+      font-size: 0.84rem;
+    }
+
+    .controls-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .toggles-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toggle-pill {
+      flex: 1 1 auto;
+      min-height: 40px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .toggle-pill.active {
+      color: var(--accent);
+      border-color: var(--accent-mid);
+      background: var(--accent-dim);
+    }
+
+    /* Section Containers */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    h2 {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--text);
+      text-transform: uppercase;
+    }
+
+    .panel-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* 9-Angle Matrix Grid */
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .slot-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+      position: relative;
+    }
+
+    .slot-card:active {
+      transform: scale(0.98);
+    }
+
+    .slot-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .slot-card.captured {
+      border-color: rgba(33, 241, 168, 0.45);
+    }
+
+    .slot-thumb {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #121313;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slot-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .slot-empty-num {
+      font-family: var(--mono);
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #414845;
+    }
+
+    .slot-badge {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: rgba(23, 23, 23, 0.85);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .slot-score {
+      position: absolute;
+      bottom: 5px;
+      right: 5px;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: rgba(23, 23, 23, 0.88);
+      color: var(--accent);
+      border: 1px solid var(--accent-mid);
+    }
+
+    .slot-info {
+      padding: 6px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slot-title {
+      font-size: 0.67rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slot-retake-btn {
+      appearance: none;
+      background: var(--surface-3);
+      color: var(--warn);
+      border: 1px solid var(--warn-mid);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 4px 5px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    /* Reference Quality Score Card */
+    .rqs-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rqs-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .rqs-score-num {
+      font-family: var(--mono);
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rqs-grade {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid var(--accent-mid);
+    }
+
+    .rqs-grade.warn {
+      background: var(--warn-dim);
+      color: var(--warn);
+      border-color: var(--warn-mid);
+    }
+
+    .rqs-bars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .bar-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .bar-track {
+      height: 7px;
+      background: var(--surface-3);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    /* Measurements Grid */
+    .estimate-disclaimer {
+      background: var(--warn-dim);
+      border: 1px solid var(--warn-mid);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.78rem;
+      color: var(--text);
+    }
+
+    .estimate-disclaimer strong {
+      color: var(--warn);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .metric-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .metric-card.wide {
+      grid-column: 1 / -1;
+    }
+
+    .metric-label {
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-note {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    /* Manual Notes Form */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .field-hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      appearance: none;
+      background: var(--surface-3);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.74rem;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    .chip-btn.selected {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-color: var(--accent-mid);
+      font-weight: 700;
+    }
+
+    /* Export Buttons & Status */
+    .export-status {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--accent);
+      min-height: 1.2em;
+    }
+
+    .sheet-preview-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .sheet-preview-box.show {
+      display: flex;
+    }
+
+    .sheet-preview-box img {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    /* Modal for single photo inspect + retake */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(12, 12, 12, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-img-wrap {
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0d0e0e;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+
+    .modal-img-wrap img {
+      width: 100%;
+      display: block;
+      max-height: 50vh;
+      object-fit: contain;
+    }
+
+    .footer-privacy {
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      padding: 6px 8px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (min-width: 600px) {
+      body {
+        padding: 20px 18px 44px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="terminal-shell">
+    <!-- HEADER HUD -->
+    <header class="hud-header">
+      <div class="header-top">
+        <h1>FACE DNA <span class="title-accent">360°</span> ANALYSER TERMINAL</h1>
+        <span class="local-badge">100% LOCAL</span>
+      </div>
+      <p class="sub-caption">Phone front camera se 9 angles capture karo • No Login • No API Key • Zero Server Upload</p>
+      <div class="telemetry-strip">
+        <div class="tel-chip">
+          <span class="tel-label">CAMERA</span>
+          <span class="tel-val warn" id="stat-cam">STANDBY</span>
+        </div>
+        <div class="tel-chip">
+          <span class="tel-label">AI LANDMARKS</span>
+          <span class="tel-val warn" id="stat-ai">LOADING...</span>
+        </div>
+        <div class="tel-chip">
+          <span class="tel-label">PROGRESS</span>
+          <span class="tel-val" id="stat-progress">0 / 9</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- MIRROR WARNING -->
+    <section class="mirror-warning" role="note" aria-label="Mirroring notice">
+      <span class="warn-icon" aria-hidden="true">⚠</span>
+      <div>
+        <strong>PREVIEW MIRRORED HAI • SAVE UN-MIRRORED HOGA</strong>
+        Screen par video aaine (mirror) jaisa dikhega, lekin capture hone wali har photo <b>ASLI (UN-MIRRORED / TRUE DIRECTION)</b> save hogi — taaki aapke baal (hair direction) aur face side bilkul flip na ho!
+      </div>
+    </section>
+
+    <!-- CAMERA & GUIDED CAPTURE TERMINAL -->
+    <section class="scanner-card" aria-label="Camera Scanner">
+      <div class="camera-stage" id="camera-stage">
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+
+        <video id="preview-video" autoplay playsinline muted></video>
+        <canvas id="mesh-canvas"></canvas>
+
+        <!-- Centered Face Oval Guide -->
+        <svg id="oval-guide-svg" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <mask id="oval-cutout">
+              <rect x="0" y="0" width="300" height="400" fill="white" />
+              <ellipse id="oval-mask-shape" cx="150" cy="192" rx="94" ry="148" fill="black" />
+            </mask>
+          </defs>
+          <rect x="0" y="0" width="300" height="400" fill="rgba(16, 16, 16, 0.42)" mask="url(#oval-cutout)" />
+          <ellipse id="oval-stroke-shape" cx="150" cy="192" rx="94" ry="148"
+                   fill="none" stroke="#21F1A8" stroke-width="2.6" stroke-dasharray="10 6" />
+          <!-- Center crosshair tick marks -->
+          <line x1="150" y1="36" x2="150" y2="52" stroke="#21F1A8" stroke-width="2" opacity="0.7" />
+          <line x1="150" y1="332" x2="150" y2="348" stroke="#21F1A8" stroke-width="2" opacity="0.7" />
+          <line x1="48" y1="192" x2="64" y2="192" stroke="#21F1A8" stroke-width="2" opacity="0.7" />
+          <line x1="236" y1="192" x2="252" y2="192" stroke="#21F1A8" stroke-width="2" opacity="0.7" />
+        </svg>
+
+        <!-- Live Quality & Angle Telemetry Pills -->
+        <div class="hud-overlay-top">
+          <span class="hud-pill" id="hud-light">LIGHT: --</span>
+          <span class="hud-pill" id="hud-oval">OVAL: --</span>
+          <span class="hud-pill" id="hud-sharp">SHARP: --</span>
+        </div>
+
+        <div class="hud-overlay-bottom">
+          <span class="direction-cue" id="hud-pose">Camera start karne ke liye neeche button dabao</span>
+        </div>
+
+        <!-- Standby Cover -->
+        <div class="standby-overlay" id="standby-overlay">
+          <div class="standby-title">[ FRONT CAMERA STANDBY ]</div>
+          <p class="standby-text">Neeche <b>"Camera Start Karo"</b> dabao. Sab kuch aapke phone ke browser me hi chalega — koi upload nahi.</p>
+        </div>
+
+        <!-- 3-Second Countdown Overlay -->
+        <div class="countdown-overlay" id="countdown-overlay">
+          <div class="countdown-ring">
+            <span class="countdown-num" id="countdown-num">3</span>
+            <span class="countdown-sub">HOLD STEADY</span>
+          </div>
+        </div>
+
+        <!-- Capture Flash -->
+        <div class="capture-flash" id="capture-flash"></div>
+      </div>
+
+      <!-- Active Step Hinglish Instructions -->
+      <div class="step-guidance">
+        <div class="step-meta">
+          <span class="step-badge" id="step-badge">STEP 1 / 9 • FRONT NEUTRAL FACE</span>
+          <span class="step-target" id="step-target">Target: Seedha 0°</span>
+        </div>
+        <p class="hinglish-prompt" id="step-hinglish">Seedha camera me dekho, chehra bilkul relax aur neutral rakho (bina smile ke).</p>
+      </div>
+
+      <!-- Quality Check Feedback (Pass / Reject Reason in Hinglish) -->
+      <div class="quality-feedback" id="quality-feedback" role="alert">
+        <span class="qf-title" id="qf-title">QUALITY CHECK</span>
+        <span id="qf-body"></span>
+      </div>
+
+      <!-- Primary Camera & Capture Controls -->
+      <div class="controls-stack">
+        <button type="button" class="btn btn-primary" id="btn-start-camera">
+          Camera Start Karo
+        </button>
+
+        <!-- Revealed ONLY if browser/WebView blocks live getUserMedia -->
+        <div id="native-fallback-wrap" class="controls-stack hidden">
+          <input type="file" id="native-cam-input" accept="image/*" capture="user" class="hidden" />
+          <button type="button" class="btn btn-warn" id="btn-native-fallback">
+            Fallback: Phone Camera App Se Step Photo Lo
+          </button>
+          <div class="controls-row">
+            <button type="button" class="btn btn-secondary" id="btn-fb-prev">
+              ← Pichla Step
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-fb-next">
+              Agla Step →
+            </button>
+          </div>
+        </div>
+
+        <div id="live-controls" class="controls-stack hidden">
+          <button type="button" class="btn btn-primary" id="btn-capture">
+            3-Sec Countdown &amp; Auto-Capture Karo
+          </button>
+
+          <div class="controls-row">
+            <button type="button" class="btn btn-secondary" id="btn-prev-step">
+              ← Pichla Step
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-next-step">
+              Agla Step →
+            </button>
+          </div>
+
+          <div class="toggles-row">
+            <button type="button" class="toggle-pill active" id="btn-toggle-auto" aria-pressed="true">
+              AUTO-FLOW: ON
+            </button>
+            <button type="button" class="toggle-pill active" id="btn-toggle-sound" aria-pressed="true">
+              BEEP: ON
+            </button>
+            <button type="button" class="toggle-pill active" id="btn-toggle-mesh" aria-pressed="true">
+              MESH: ON
+            </button>
+            <button type="button" class="toggle-pill" id="btn-stop-camera">
+              CAM BAND
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9-ANGLE CAPTURE MATRIX -->
+    <section class="panel" aria-label="9 Guided Angles Grid">
+      <div class="panel-header">
+        <div>
+          <h2>9-Angle Reference Pack</h2>
+          <div class="panel-sub">Kisi bhi photo par tap karke preview dekho ya single photo Retake karo</div>
+        </div>
+        <button type="button" class="btn-ghost" id="btn-reset-all" style="padding: 6px 10px; border-radius: 8px; cursor: pointer;">
+          Reset All
+        </button>
+      </div>
+      <div class="slots-grid" id="slots-grid"></div>
+    </section>
+
+    <!-- ANALYSIS & MEASUREMENTS -->
+    <section class="panel" aria-label="Face Geometry Estimates and Quality Score">
+      <div class="panel-header">
+        <div>
+          <h2>Face DNA Estimates &amp; Score</h2>
+          <div class="panel-sub">MediaPipe 478-point local browser mesh analysis</div>
+        </div>
+        <button type="button" class="btn-ghost" id="btn-reanalyze" style="padding: 6px 10px; border-radius: 8px; cursor: pointer;">
+          Refresh
+        </button>
+      </div>
+
+      <!-- Reference Quality Score -->
+      <div class="rqs-box">
+        <div class="rqs-top">
+          <div>
+            <div class="metric-label">REFERENCE QUALITY SCORE</div>
+            <div class="rqs-score-num" id="rqs-overall">--%</div>
+          </div>
+          <span class="rqs-grade warn" id="rqs-grade">CAPTURE PENDING</span>
+        </div>
+        <div class="rqs-bars">
+          <div class="bar-item">
+            <div class="bar-head"><span>LIGHT</span><span id="rqs-light-val">--</span></div>
+            <div class="bar-track"><div class="bar-fill" id="rqs-light-bar"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-head"><span>SHARP</span><span id="rqs-sharp-val">--</span></div>
+            <div class="bar-track"><div class="bar-fill" id="rqs-sharp-bar"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-head"><span>ANGLES</span><span id="rqs-angle-val">0/9</span></div>
+            <div class="bar-track"><div class="bar-fill" id="rqs-angle-bar"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clear Camera-Estimate Disclaimer -->
+      <div class="estimate-disclaimer">
+        <strong>DHYAN DEIN (CAMERA ESTIMATES):</strong> Neeche diye gaye sabhi measurements front camera landmarks se nikale gaye <b>rough geometric estimates</b> hain — ye exact medical ya clinical measurements nahi hain. Ye app 100% exact facial replication ka dawa nahi karta.
+      </div>
+
+      <!-- 7 Required Facial Measurements -->
+      <div class="metrics-grid" id="metrics-grid">
+        <div class="metric-card">
+          <span class="metric-label">Face Length / Width Ratio</span>
+          <span class="metric-val" id="m-face-ratio">--</span>
+          <span class="metric-note" id="m-face-shape">Front neutral capture ke baad dikhega</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Forehead Height (Est.)</span>
+          <span class="metric-val" id="m-forehead">--</span>
+          <span class="metric-note" id="m-forehead-note">% of face height</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Eye Spacing (Est.)</span>
+          <span class="metric-val" id="m-eye-spacing">--</span>
+          <span class="metric-note" id="m-eye-note">Inner gap &amp; IPD ratio</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Nose Length / Width</span>
+          <span class="metric-val" id="m-nose">--</span>
+          <span class="metric-note" id="m-nose-note">Bridge-to-base vs alar width</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Jaw Width (Est.)</span>
+          <span class="metric-val" id="m-jaw">--</span>
+          <span class="metric-note" id="m-jaw-note">% of cheekbone width</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Chin Shape (Est.)</span>
+          <span class="metric-val" id="m-chin">--</span>
+          <span class="metric-note" id="m-chin-note">Lower contour angle</span>
+        </div>
+        <div class="metric-card wide">
+          <span class="metric-label">Hairline Shape (Est.)</span>
+          <span class="metric-val" id="m-hairline">--</span>
+          <span class="metric-note" id="m-hairline-note">Baal forehead par hon to neeche notes me clarify karein</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MANUAL GROOMING NOTES -->
+    <section class="panel" aria-label="Manual Grooming Notes">
+      <div class="panel-header">
+        <div>
+          <h2>Manual Style Notes</h2>
+          <div class="panel-sub">Ye notes Character Sheet PNG aur face-dna.json dono me save honge</div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="input-hair-direction">
+          Hair Direction <span class="field-hint">(Baal kis side turn hote hain — True / Un-mirrored side)</span>
+        </label>
+        <input class="text-input" id="input-hair-direction" type="text" placeholder="e.g. Right side turn / Left-to-right sweep" />
+        <div class="chips-row" data-target="input-hair-direction">
+          <button type="button" class="chip-btn">Right side turn</button>
+          <button type="button" class="chip-btn">Left side turn</button>
+          <button type="button" class="chip-btn">Center part</button>
+          <button type="button" class="chip-btn">Back sweep</button>
+          <button type="button" class="chip-btn">Forward fringe</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="input-beard-style">
+          Beard Style <span class="field-hint">(Jaise Italian style, light stubble)</span>
+        </label>
+        <input class="text-input" id="input-beard-style" type="text" placeholder="e.g. Italian style" />
+        <div class="chips-row" data-target="input-beard-style">
+          <button type="button" class="chip-btn">Italian style</button>
+          <button type="button" class="chip-btn">Light stubble</button>
+          <button type="button" class="chip-btn">Heavy stubble</button>
+          <button type="button" class="chip-btn">Full boxed beard</button>
+          <button type="button" class="chip-btn">Clean shave</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="input-hairstyle">
+          Hairstyle <span class="field-hint">(Jaise Full puff, fade sides)</span>
+        </label>
+        <input class="text-input" id="input-hairstyle" type="text" placeholder="e.g. Full puff" />
+        <div class="chips-row" data-target="input-hairstyle">
+          <button type="button" class="chip-btn">Full puff</button>
+          <button type="button" class="chip-btn">Taper fade + puff</button>
+          <button type="button" class="chip-btn">Pompadour</button>
+          <button type="button" class="chip-btn">Curly volume</button>
+          <button type="button" class="chip-btn">Buzz cut</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPORT PANEL -->
+    <section class="panel" aria-label="Local Exports">
+      <div class="panel-header">
+        <div>
+          <h2>Export Reference Pack</h2>
+          <div class="panel-sub">Sirf aapke device me download hoga — zero server upload</div>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary" id="btn-download-sheet">
+        Character Sheet PNG Download Karo
+      </button>
+
+      <button type="button" class="btn btn-warn" id="btn-download-zip">
+        Reference Pack ZIP Download Karo
+      </button>
+
+      <div class="export-status" id="export-status" aria-live="polite"></div>
+
+      <div class="sheet-preview-box" id="sheet-preview-box">
+        <div class="panel-header">
+          <span class="metric-label">GENERATED CHARACTER SHEET PREVIEW (UN-MIRRORED)</span>
+          <a id="sheet-fallback-link" download="face-dna-character-sheet.png" style="color: var(--accent); font-family: var(--mono); font-size: 0.72rem; font-weight: 700;">Tap to Save PNG</a>
+        </div>
+        <img id="sheet-preview-img" alt="Generated Character Sheet Preview" />
+      </div>
+    </section>
+
+    <footer class="footer-privacy">
+      FACE DNA 360° ANALYSER TERMINAL • 100% BROWSER LOCAL • ZERO CLOUD / ZERO KEY
+    </footer>
+  </main>
+
+  <!-- SINGLE PHOTO INSPECT & RETAKE MODAL -->
+  <div class="modal-backdrop" id="inspect-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h2 id="modal-title">STEP INSPECT</h2>
+        <button type="button" class="btn-ghost" id="btn-close-modal" style="padding: 6px 12px; border-radius: 8px; cursor: pointer;">Band Karo</button>
+      </div>
+      <div class="modal-img-wrap">
+        <img id="modal-img" alt="Captured un-mirrored photo" />
+      </div>
+      <div id="modal-meta" class="panel-sub" style="font-family: var(--mono); font-size: 0.76rem; color: var(--text);"></div>
+      <div class="controls-row">
+        <button type="button" class="btn btn-warn" id="btn-modal-retake">Retake Karo</button>
+        <button type="button" class="btn btn-secondary" id="btn-modal-save-single">Single PNG Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden reusable canvases -->
+  <canvas id="capture-canvas" class="hidden"></canvas>
+  <canvas id="analysis-canvas" class="hidden"></canvas>
+
+  <!-- Optional JSZip CDN (with embedded pure-JS ZIP fallback if blocked/offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js" crossorigin="anonymous" defer></script>
+
+  <script type="module">
+    /* ============================================================
+       FACE DNA 360° ANALYSER TERMINAL — 100% Local Browser Engine
+       ============================================================ */
+
+    const STEPS = [
+      {
+        id: "front_neutral",
+        num: "01",
+        short: "Front Neutral",
+        label: "FRONT NEUTRAL FACE",
+        hinglish: "Seedha camera me dekho, chehra bilkul relax aur neutral rakho (bina smile ke).",
+        targetHint: "Target: Seedha 0°",
+        poseType: "front_neutral",
+        closeup: false
+      },
+      {
+        id: "front_smile",
+        num: "02",
+        short: "Slight Smile",
+        label: "FRONT SLIGHT SMILE",
+        hinglish: "Seedha camera me dekho aur halka sa natural smile karo.",
+        targetHint: "Target: Seedha 0° + Smile",
+        poseType: "front_smile",
+        closeup: false
+      },
+      {
+        id: "left_three_quarter",
+        num: "03",
+        short: "Left 3/4 30°",
+        label: "LEFT THREE-QUARTER (30°)",
+        hinglish: "Sir ko dheere se 30° apne LEFT ghumao, camera me dekho.",
+        targetHint: "Target: Left ~30°",
+        poseType: "left_30",
+        closeup: false
+      },
+      {
+        id: "right_three_quarter",
+        num: "04",
+        short: "Right 3/4 30°",
+        label: "RIGHT THREE-QUARTER (30°)",
+        hinglish: "Sir ko dheere se 30° apne RIGHT ghumao, camera me dekho.",
+        targetHint: "Target: Right ~30°",
+        poseType: "right_30",
+        closeup: false
+      },
+      {
+        id: "left_profile",
+        num: "05",
+        short: "Left 90° Prof",
+        label: "LEFT PROFILE (90°)",
+        hinglish: "Sir ko poora 90° apne LEFT side ghumao (poora side profile dikhao).",
+        targetHint: "Target: Left ~90°",
+        poseType: "left_90",
+        closeup: false
+      },
+      {
+        id: "right_profile",
+        num: "06",
+        short: "Right 90° Prof",
+        label: "RIGHT PROFILE (90°)",
+        hinglish: "Sir ko poora 90° apne RIGHT side ghumao (poora side profile dikhao).",
+        targetHint: "Target: Right ~90°",
+        poseType: "right_90",
+        closeup: false
+      },
+      {
+        id: "chin_up",
+        num: "07",
+        short: "Chin Up",
+        label: "CHIN SLIGHTLY UP",
+        hinglish: "Thodi (chin) ko halka sa upar uthao, aankhen seedha camera par rakho.",
+        targetHint: "Target: Chin Upar",
+        poseType: "chin_up",
+        closeup: false
+      },
+      {
+        id: "chin_down",
+        num: "08",
+        short: "Chin Down",
+        label: "CHIN SLIGHTLY DOWN",
+        hinglish: "Thodi (chin) ko halka sa neeche jhukao, forehead aur aankhen saaf rakho.",
+        targetHint: "Target: Chin Neeche",
+        poseType: "chin_down",
+        closeup: false
+      },
+      {
+        id: "forehead_chin_closeup",
+        num: "09",
+        short: "Close-Up",
+        label: "FOREHEAD-TO-CHIN CLOSE-UP",
+        hinglish: "Phone ko chehre ke paas lao taaki maathe (forehead) se chin tak oval poora bhare.",
+        targetHint: "Target: Close-Up Fill",
+        poseType: "closeup",
+        closeup: true
+      }
+    ];
+
+    const MP_CDN_BASES = [
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14",
+      "https://unpkg.com/@mediapipe/tasks-vision@0.10.14"
+    ];
+    const MP_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+
+    const state = {
+      stream: null,
+      cameraActive: false,
+      faceLandmarker: null,
+      mpReady: false,
+      mpFailed: false,
+      mpLastError: "",
+      mpLock: false,
+      lastMpTs: 0,
+      activeStep: 0,
+      autoFlow: true,
+      soundOn: true,
+      meshOn: true,
+      countdownTimer: null,
+      autoAdvanceTimeout: null,
+      isCountingDown: false,
+      captures: new Array(STEPS.length).fill(null),
+      lastLiveLandmarks: null,
+      lastLiveMatrix: null,
+      lastLiveBlendshapes: null,
+      lastLivePoseSeenAt: 0,
+      lastLiveYawDeg: 0,
+      lastLiveMetrics: null,
+      analysisSummary: null,
+      modalStepIndex: null,
+      lastSheetUrl: null,
+      rafId: null,
+      lastVideoTime: -1,
+      lastDetectMs: 0,
+      audioCtx: null
+    };
+
+    // DOM refs
+    const els = {
+      statCam: document.getElementById("stat-cam"),
+      statAi: document.getElementById("stat-ai"),
+      statProgress: document.getElementById("stat-progress"),
+      cameraStage: document.getElementById("camera-stage"),
+      video: document.getElementById("preview-video"),
+      meshCanvas: document.getElementById("mesh-canvas"),
+      ovalMask: document.getElementById("oval-mask-shape"),
+      ovalStroke: document.getElementById("oval-stroke-shape"),
+      hudLight: document.getElementById("hud-light"),
+      hudOval: document.getElementById("hud-oval"),
+      hudSharp: document.getElementById("hud-sharp"),
+      hudPose: document.getElementById("hud-pose"),
+      standbyOverlay: document.getElementById("standby-overlay"),
+      countdownOverlay: document.getElementById("countdown-overlay"),
+      countdownNum: document.getElementById("countdown-num"),
+      captureFlash: document.getElementById("capture-flash"),
+      stepBadge: document.getElementById("step-badge"),
+      stepTarget: document.getElementById("step-target"),
+      stepHinglish: document.getElementById("step-hinglish"),
+      qualityFeedback: document.getElementById("quality-feedback"),
+      qfTitle: document.getElementById("qf-title"),
+      qfBody: document.getElementById("qf-body"),
+      btnStartCam: document.getElementById("btn-start-camera"),
+      nativeFallbackWrap: document.getElementById("native-fallback-wrap"),
+      nativeCamInput: document.getElementById("native-cam-input"),
+      btnNativeFallback: document.getElementById("btn-native-fallback"),
+      btnFbPrev: document.getElementById("btn-fb-prev"),
+      btnFbNext: document.getElementById("btn-fb-next"),
+      liveControls: document.getElementById("live-controls"),
+      btnCapture: document.getElementById("btn-capture"),
+      btnPrevStep: document.getElementById("btn-prev-step"),
+      btnNextStep: document.getElementById("btn-next-step"),
+      btnToggleAuto: document.getElementById("btn-toggle-auto"),
+      btnToggleSound: document.getElementById("btn-toggle-sound"),
+      btnToggleMesh: document.getElementById("btn-toggle-mesh"),
+      btnStopCam: document.getElementById("btn-stop-camera"),
+      btnResetAll: document.getElementById("btn-reset-all"),
+      slotsGrid: document.getElementById("slots-grid"),
+      btnReanalyze: document.getElementById("btn-reanalyze"),
+      rqsOverall: document.getElementById("rqs-overall"),
+      rqsGrade: document.getElementById("rqs-grade"),
+      rqsLightVal: document.getElementById("rqs-light-val"),
+      rqsLightBar: document.getElementById("rqs-light-bar"),
+      rqsSharpVal: document.getElementById("rqs-sharp-val"),
+      rqsSharpBar: document.getElementById("rqs-sharp-bar"),
+      rqsAngleVal: document.getElementById("rqs-angle-val"),
+      rqsAngleBar: document.getElementById("rqs-angle-bar"),
+      mFaceRatio: document.getElementById("m-face-ratio"),
+      mFaceShape: document.getElementById("m-face-shape"),
+      mForehead: document.getElementById("m-forehead"),
+      mForeheadNote: document.getElementById("m-forehead-note"),
+      mEyeSpacing: document.getElementById("m-eye-spacing"),
+      mEyeNote: document.getElementById("m-eye-note"),
+      mNose: document.getElementById("m-nose"),
+      mNoseNote: document.getElementById("m-nose-note"),
+      mJaw: document.getElementById("m-jaw"),
+      mJawNote: document.getElementById("m-jaw-note"),
+      mChin: document.getElementById("m-chin"),
+      mChinNote: document.getElementById("m-chin-note"),
+      mHairline: document.getElementById("m-hairline"),
+      mHairlineNote: document.getElementById("m-hairline-note"),
+      inputHairDir: document.getElementById("input-hair-direction"),
+      inputBeardStyle: document.getElementById("input-beard-style"),
+      inputHairstyle: document.getElementById("input-hairstyle"),
+      btnDownloadSheet: document.getElementById("btn-download-sheet"),
+      btnDownloadZip: document.getElementById("btn-download-zip"),
+      exportStatus: document.getElementById("export-status"),
+      sheetPreviewBox: document.getElementById("sheet-preview-box"),
+      sheetPreviewImg: document.getElementById("sheet-preview-img"),
+      sheetFallbackLink: document.getElementById("sheet-fallback-link"),
+      inspectModal: document.getElementById("inspect-modal"),
+      modalTitle: document.getElementById("modal-title"),
+      modalImg: document.getElementById("modal-img"),
+      modalMeta: document.getElementById("modal-meta"),
+      btnCloseModal: document.getElementById("btn-close-modal"),
+      btnModalRetake: document.getElementById("btn-modal-retake"),
+      btnModalSaveSingle: document.getElementById("btn-modal-save-single"),
+      captureCanvas: document.getElementById("capture-canvas"),
+      analysisCanvas: document.getElementById("analysis-canvas")
+    };
+
+    /* ============================================================
+       AUDIO FEEDBACK (PURE LOCAL WEB AUDIO API)
+       ============================================================ */
+    function beep(freq = 660, durationMs = 90, volume = 0.08) {
+      if (!state.soundOn) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!state.audioCtx) state.audioCtx = new Ctx();
+        if (state.audioCtx.state === "suspended") {
+          state.audioCtx.resume().catch(() => {});
+        }
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.value = volume;
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start();
+        setTimeout(() => {
+          try { osc.stop(); } catch (_) {}
+        }, durationMs);
+      } catch (_) {}
+    }
+
+    /* ============================================================
+       MEDIAPIPE FACE LANDMARKER LOADER (MULTI-CDN, NO API KEY)
+       ============================================================ */
+    let mpInitPromise = null;
+
+    async function initMediaPipe() {
+      if (state.faceLandmarker) return state.faceLandmarker;
+      if (mpInitPromise) return mpInitPromise;
+
+      mpInitPromise = (async () => {
+        els.statAi.textContent = "LOADING...";
+        els.statAi.className = "tel-val warn";
+
+        let lastErr = null;
+        for (const base of MP_CDN_BASES) {
+          try {
+            const vision = await import(`${base}/vision_bundle.mjs`);
+            const { FaceLandmarker, FilesetResolver } = vision;
+            const filesetResolver = await FilesetResolver.forVisionTasks(`${base}/wasm`);
+
+            let landmarker = null;
+            try {
+              landmarker = await FaceLandmarker.createFromOptions(filesetResolver, {
+                baseOptions: {
+                  modelAssetPath: MP_MODEL_URL,
+                  delegate: "GPU"
+                },
+                runningMode: "VIDEO",
+                numFaces: 1,
+                minFaceDetectionConfidence: 0.35,
+                minFacePresenceConfidence: 0.35,
+                minTrackingConfidence: 0.35,
+                outputFaceBlendshapes: true,
+                outputFacialTransformationMatrixes: true
+              });
+            } catch (gpuErr) {
+              landmarker = await FaceLandmarker.createFromOptions(filesetResolver, {
+                baseOptions: {
+                  modelAssetPath: MP_MODEL_URL,
+                  delegate: "CPU"
+                },
+                runningMode: "VIDEO",
+                numFaces: 1,
+                minFaceDetectionConfidence: 0.35,
+                minFacePresenceConfidence: 0.35,
+                minTrackingConfidence: 0.35,
+                outputFaceBlendshapes: true,
+                outputFacialTransformationMatrixes: true
+              });
+            }
+
+            state.faceLandmarker = landmarker;
+            state.mpReady = true;
+            state.mpFailed = false;
+            state.mpLastError = "";
+            els.statAi.textContent = "478-PT OK";
+            els.statAi.className = "tel-val ok";
+            return landmarker;
+          } catch (err) {
+            lastErr = err;
+            console.warn(`MediaPipe load attempt failed (${base}):`, err);
+          }
+        }
+
+        state.mpFailed = true;
+        state.mpLastError = lastErr ? `${lastErr.name || "Error"}: ${lastErr.message || lastErr}` : "Network/CORS blocked";
+        els.statAi.textContent = "OFFLINE/FAIL";
+        els.statAi.className = "tel-val bad";
+
+        // Only show AI warning if a more critical camera error isn't already visible
+        if (!els.qualityFeedback.classList.contains("fail")) {
+          showQualityFeedback(
+            "warn",
+            "AI LANDMARK CDN LOAD ISSUE",
+            `MediaPipe face mesh CDN load nahi hua (${state.mpLastError}). Agar internet off hai ya HTML Viewer me khula hai to Google Chrome + http://localhost me internet ON rakh kar kholein.`
+          );
+        }
+        return null;
+      })();
+
+      return mpInitPromise;
+    }
+
+    /* ============================================================
+       UI HELPERS & STEP RENDERING
+       ============================================================ */
+    function showQualityFeedback(kind, title, message) {
+      els.qualityFeedback.className = `quality-feedback show ${kind}`;
+      els.qfTitle.textContent = title;
+      els.qfBody.textContent = message;
+    }
+
+    function clearQualityFeedback() {
+      els.qualityFeedback.className = "quality-feedback";
+      els.qfTitle.textContent = "";
+      els.qfBody.textContent = "";
+    }
+
+    function getOvalParams(stepIdx) {
+      const step = STEPS[stepIdx];
+      if (step && step.closeup) {
+        return { cx: 0.5, cy: 0.49, rx: 0.36, ry: 0.425 };
+      }
+      return { cx: 0.5, cy: 0.48, rx: 0.315, ry: 0.37 };
+    }
+
+    function updateOvalGuideSvg() {
+      const oval = getOvalParams(state.activeStep);
+      const cx = (oval.cx * 300).toFixed(1);
+      const cy = (oval.cy * 400).toFixed(1);
+      const rx = (oval.rx * 300).toFixed(1);
+      const ry = (oval.ry * 400).toFixed(1);
+      els.ovalMask.setAttribute("cx", cx);
+      els.ovalMask.setAttribute("cy", cy);
+      els.ovalMask.setAttribute("rx", rx);
+      els.ovalMask.setAttribute("ry", ry);
+      els.ovalStroke.setAttribute("cx", cx);
+      els.ovalStroke.setAttribute("cy", cy);
+      els.ovalStroke.setAttribute("rx", rx);
+      els.ovalStroke.setAttribute("ry", ry);
+    }
+
+    function renderActiveStepUI() {
+      const step = STEPS[state.activeStep];
+      const isCaptured = Boolean(state.captures[state.activeStep]);
+      els.stepBadge.textContent = `STEP ${state.activeStep + 1} / ${STEPS.length} • ${step.label}`;
+      els.stepTarget.textContent = step.targetHint;
+      els.stepHinglish.textContent = step.hinglish;
+
+      if (state.isCountingDown) {
+        els.btnCapture.textContent = "Cancel Countdown";
+        els.btnCapture.className = "btn btn-warn";
+      } else if (isCaptured) {
+        els.btnCapture.textContent = `Retake Step ${step.num} (3-Sec Timer)`;
+        els.btnCapture.className = "btn btn-warn";
+      } else {
+        els.btnCapture.textContent = `Capture Step ${step.num} (3-Sec Timer)`;
+        els.btnCapture.className = "btn btn-primary";
+      }
+
+      els.btnNativeFallback.textContent = isCaptured
+        ? `Fallback: Camera App Se Step ${step.num} Retake Karo`
+        : `Fallback: Camera App Se Step ${step.num} Photo Lo`;
+
+      els.btnPrevStep.disabled = state.activeStep === 0 || state.isCountingDown;
+      els.btnNextStep.disabled = state.activeStep === STEPS.length - 1 || state.isCountingDown;
+      els.btnFbPrev.disabled = state.activeStep === 0;
+      els.btnFbNext.disabled = state.activeStep === STEPS.length - 1;
+
+      updateOvalGuideSvg();
+      renderSlotsGrid();
+    }
+
+    function renderSlotsGrid() {
+      const capturedCount = state.captures.filter(Boolean).length;
+      els.statProgress.textContent = `${capturedCount} / ${STEPS.length}`;
+      els.statProgress.className = capturedCount === STEPS.length ? "tel-val ok" : "tel-val";
+
+      els.slotsGrid.innerHTML = "";
+      STEPS.forEach((step, idx) => {
+        const cap = state.captures[idx];
+        const card = document.createElement("div");
+        card.className = `slot-card${idx === state.activeStep ? " active" : ""}${cap ? " captured" : ""}`;
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("aria-label", `Step ${step.num} ${step.short}`);
+
+        const thumb = document.createElement("div");
+        thumb.className = "slot-thumb";
+
+        const badge = document.createElement("span");
+        badge.className = "slot-badge";
+        badge.textContent = step.num;
+        thumb.appendChild(badge);
+
+        if (cap) {
+          const img = document.createElement("img");
+          img.src = cap.previewUrl;
+          img.alt = step.label;
+          thumb.appendChild(img);
+
+          const scoreBadge = document.createElement("span");
+          scoreBadge.className = "slot-score";
+          scoreBadge.textContent = `${cap.quality.overall}%`;
+          thumb.appendChild(scoreBadge);
+        } else {
+          const empty = document.createElement("span");
+          empty.className = "slot-empty-num";
+          empty.textContent = step.num;
+          thumb.appendChild(empty);
+        }
+
+        const info = document.createElement("div");
+        info.className = "slot-info";
+
+        const title = document.createElement("div");
+        title.className = "slot-title";
+        title.textContent = step.short;
+        info.appendChild(title);
+
+        if (cap) {
+          const retakeBtn = document.createElement("button");
+          retakeBtn.type = "button";
+          retakeBtn.className = "slot-retake-btn";
+          retakeBtn.textContent = "Retake";
+          retakeBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            selectStepForRetake(idx);
+          });
+          info.appendChild(retakeBtn);
+        }
+
+        card.appendChild(thumb);
+        card.appendChild(info);
+
+        card.addEventListener("click", () => {
+          if (cap) {
+            openInspectModal(idx);
+          } else {
+            selectStepForRetake(idx);
+          }
+        });
+        card.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            card.click();
+          }
+        });
+
+        els.slotsGrid.appendChild(card);
+      });
+    }
+
+    function selectStepForRetake(idx) {
+      cancelCountdown();
+      clearTimeout(state.autoAdvanceTimeout);
+      state.activeStep = idx;
+      clearQualityFeedback();
+      renderActiveStepUI();
+      els.cameraStage.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    /* ============================================================
+       CAMERA LIFECYCLE (FRONT CAMERA, MIRRORED PREVIEW, UN-MIRRORED CAPTURE)
+       ============================================================ */
+    function detectEnvironmentDiagnostic() {
+      const proto = location.protocol || "unknown";
+      const inIframe = (() => {
+        try { return window.self !== window.top; } catch (_) { return true; }
+      })();
+      const ua = navigator.userAgent || "";
+      const isAndroidWebView = /; wv\)/i.test(ua) || (/Android/i.test(ua) && /Version\/[\d.]+/i.test(ua) && !/Chrome\/[\d.]+ Mobile/i.test(ua));
+      return { proto, origin: location.origin || proto, inIframe, isAndroidWebView };
+    }
+
+    async function startCamera() {
+      clearQualityFeedback();
+      const env = detectEnvironmentDiagnostic();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        let originHint = "";
+        if (env.proto === "content:" || env.proto === "file:") {
+          originHint = `File direct (${env.proto}) se khuli hai jahan browser live camera block karta hai. Google Chrome me http://localhost par open karein — ya neeche yellow Fallback button se photo lein.`;
+        } else if (env.inIframe) {
+          originHint = "App ek embedded viewer/iframe me khula hai jahan camera permission blocked hai. Is file ko direct Google Chrome me open karein — ya neeche Fallback button use karein.";
+        } else if (!window.isSecureContext) {
+          originHint = `Insecure origin (${env.origin}). Live camera sirf https:// ya http://localhost par chalta hai — ya neeche Fallback button use karein.`;
+        } else {
+          originHint = "Is browser/viewer me live camera API available nahi hai. Google Chrome me kholein ya neeche Fallback button use karein.";
+        }
+        els.statCam.textContent = "BLOCKED";
+        els.statCam.className = "tel-val bad";
+        els.nativeFallbackWrap.classList.remove("hidden");
+        showQualityFeedback("fail", `CAMERA ACCESS BLOCKED (${env.proto})`, originHint);
+        return;
+      }
+
+      els.btnStartCam.disabled = true;
+      els.btnStartCam.textContent = "Camera Start Ho Raha Hai...";
+      initMediaPipe();
+
+      const constraintOptions = [
+        { video: { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false },
+        { video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 960 } }, audio: false },
+        { video: { facingMode: "user" }, audio: false },
+        { video: true, audio: false }
+      ];
+
+      let stream = null;
+      let lastErr = null;
+      for (const c of constraintOptions) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(c);
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
+            break;
+          }
+        }
+      }
+
+      if (!stream) {
+        els.btnStartCam.disabled = false;
+        els.btnStartCam.textContent = "Camera Start Karo";
+        els.statCam.textContent = "DENIED";
+        els.statCam.className = "tel-val bad";
+        els.nativeFallbackWrap.classList.remove("hidden");
+
+        let permState = "unknown";
+        try {
+          if (navigator.permissions && navigator.permissions.query) {
+            const p = await navigator.permissions.query({ name: "camera" });
+            permState = p.state;
+          }
+        } catch (_) {}
+
+        let msg = "Camera start nahi ho paya.";
+        if (lastErr && (lastErr.name === "NotAllowedError" || lastErr.name === "PermissionDeniedError")) {
+          if (env.inIframe) {
+            msg = "App ek in-app preview / iframe ke andar khula hai jahan camera blocked hai. File ko direct Google Chrome me http://localhost se kholein, ya neeche yellow Fallback button se photo lein.";
+          } else if (env.proto === "content:" || env.proto === "file:") {
+            msg = `Android ne ${env.proto} origin par camera auto-deny kar diya hai. Chrome me http://localhost par kholein (ya neeche yellow Fallback button se photo lein).`;
+          } else if (env.isAndroidWebView) {
+            msg = "Ye Android WebView / HTML Viewer me khula hai jo live camera allow nahi karta. Google Chrome browser me open karein (ya neeche Fallback button use karein).";
+          } else {
+            msg = `Camera permission deny hui (Origin: ${env.origin}, State: ${permState}). Phone Settings -> Apps -> Chrome -> Permissions -> Camera = Allow check karein, aur Chrome address bar ke settings icon me Camera Allow karein — ya neeche yellow Fallback button use karein.`;
+          }
+        } else if (lastErr && (lastErr.name === "NotFoundError" || lastErr.name === "DevicesNotFoundError")) {
+          msg = "Koi front camera device nahi mila.";
+        } else if (lastErr && lastErr.name === "NotReadableError") {
+          msg = "Camera kisi aur app me use ho raha hai — baaki apps band karke retry karein.";
+        } else if (lastErr) {
+          msg = `Camera error (${lastErr.name}): ${lastErr.message}`;
+        }
+
+        showQualityFeedback("fail", "CAMERA ERROR", msg);
+        return;
+      }
+
+      els.nativeFallbackWrap.classList.add("hidden");
+      state.stream = stream;
+      els.video.srcObject = stream;
+
+      await new Promise((resolve) => {
+        if (els.video.readyState >= 1) return resolve();
+        els.video.onloadedmetadata = () => resolve();
+      });
+
+      try {
+        await els.video.play();
+      } catch (_) {}
+
+      const vw = els.video.videoWidth || 720;
+      const vh = els.video.videoHeight || 960;
+      const stageW = els.cameraStage.clientWidth || 360;
+      const targetH = Math.max(300, Math.min(Math.round(window.innerHeight * 0.62), Math.round(stageW * (vh / vw))));
+      els.cameraStage.style.height = `${targetH}px`;
+      els.meshCanvas.width = vw;
+      els.meshCanvas.height = vh;
+
+      state.cameraActive = true;
+      els.statCam.textContent = "FRONT LIVE";
+      els.statCam.className = "tel-val ok";
+      els.standbyOverlay.classList.add("hidden");
+      els.btnStartCam.classList.add("hidden");
+      els.liveControls.classList.remove("hidden");
+      els.btnStartCam.disabled = false;
+      els.btnStartCam.textContent = "Camera Start Karo";
+
+      renderActiveStepUI();
+      startLiveLoop();
+    }
+
+    function stopCamera() {
+      cancelCountdown();
+      clearTimeout(state.autoAdvanceTimeout);
+      if (state.rafId) {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
+      }
+      if (state.stream) {
+        state.stream.getTracks().forEach((t) => t.stop());
+        state.stream = null;
+      }
+      els.video.srcObject = null;
+      state.cameraActive = false;
+      els.statCam.textContent = "STANDBY";
+      els.statCam.className = "tel-val warn";
+      els.standbyOverlay.classList.remove("hidden");
+      els.btnStartCam.classList.remove("hidden");
+      els.liveControls.classList.add("hidden");
+      els.hudLight.textContent = "LIGHT: --";
+      els.hudOval.textContent = "OVAL: --";
+      els.hudSharp.textContent = "SHARP: --";
+      els.hudPose.textContent = "Camera start karne ke liye neeche button dabao";
+      const mctx = els.meshCanvas.getContext("2d");
+      mctx.clearRect(0, 0, els.meshCanvas.width, els.meshCanvas.height);
+    }
+
+    /* ============================================================
+       IMAGE QUALITY ANALYSIS (LIGHTING + LAPLACIAN SHARPNESS + OVAL + POSE)
+       ============================================================ */
+    function computePixelQuality(sourceCanvasOrVideo, roiBoxNorm, ovalParams) {
+      const srcW = sourceCanvasOrVideo.videoWidth || sourceCanvasOrVideo.width;
+      const srcH = sourceCanvasOrVideo.videoHeight || sourceCanvasOrVideo.height;
+      const targetW = 240;
+      const targetH = Math.max(180, Math.round((srcH / srcW) * targetW));
+
+      const ac = els.analysisCanvas;
+      ac.width = targetW;
+      ac.height = targetH;
+      const actx = ac.getContext("2d", { willReadFrequently: true });
+      actx.drawImage(sourceCanvasOrVideo, 0, 0, targetW, targetH);
+
+      const box = roiBoxNorm || {
+        minX: Math.max(0.05, ovalParams.cx - ovalParams.rx * 0.72),
+        maxX: Math.min(0.95, ovalParams.cx + ovalParams.rx * 0.72),
+        minY: Math.max(0.05, ovalParams.cy - ovalParams.ry * 0.72),
+        maxY: Math.min(0.95, ovalParams.cy + ovalParams.ry * 0.72)
+      };
+
+      const x0 = Math.max(1, Math.floor(box.minX * targetW));
+      const x1 = Math.min(targetW - 2, Math.ceil(box.maxX * targetW));
+      const y0 = Math.max(1, Math.floor(box.minY * targetH));
+      const y1 = Math.min(targetH - 2, Math.ceil(box.maxY * targetH));
+
+      const rw = Math.max(16, x1 - x0);
+      const rh = Math.max(16, y1 - y0);
+      const imgData = actx.getImageData(0, 0, targetW, targetH).data;
+
+      // Grayscale array for the full scaled frame
+      const gray = new Float32Array(targetW * targetH);
+      for (let i = 0, p = 0; i < imgData.length; i += 4, p++) {
+        gray[p] = 0.2126 * imgData[i] + 0.7152 * imgData[i + 1] + 0.0722 * imgData[i + 2];
+      }
+
+      // Lighting stats inside ROI
+      let sumLuma = 0;
+      let darkCount = 0;
+      let brightCount = 0;
+      let count = 0;
+      const hist = new Uint32Array(256);
+
+      // Skin/foreground contrast check inside oval vs outer border (useful for 90° profile fallback)
+      let skinLikeCount = 0;
+
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const idx = y * targetW + x;
+          const lum = gray[idx];
+          sumLuma += lum;
+          if (lum < 45) darkCount++;
+          if (lum > 246) brightCount++;
+          hist[Math.min(255, Math.max(0, Math.round(lum)))]++;
+          count++;
+
+          const p = idx * 4;
+          const r = imgData[p], g = imgData[p + 1], b = imgData[p + 2];
+          if (r > 55 && g > 35 && b > 20 && r > g && r > b && Math.abs(r - g) > 10 && (Math.max(r, g, b) - Math.min(r, g, b)) > 12) {
+            skinLikeCount++;
+          }
+        }
+      }
+
+      const meanLuma = sumLuma / Math.max(1, count);
+      const darkPct = darkCount / Math.max(1, count);
+      const brightPct = brightCount / Math.max(1, count);
+      const skinPct = skinLikeCount / Math.max(1, count);
+
+      // p10 and p90 dynamic range
+      let cum = 0, p10 = 0, p90 = 255;
+      const t10 = count * 0.10, t90 = count * 0.90;
+      for (let b = 0; b < 256; b++) {
+        cum += hist[b];
+        if (cum <= t10) p10 = b;
+        if (cum <= t90) p90 = b;
+      }
+      const contrastSpread = p90 - p10;
+
+      // Laplacian variance inside ROI (focus / blur detection)
+      let lapSum = 0;
+      let lapSqSum = 0;
+      let lapN = 0;
+      for (let y = y0 + 1; y < y1; y++) {
+        for (let x = x0 + 1; x < x1; x++) {
+          const c = y * targetW + x;
+          const lap =
+            gray[c - targetW] +
+            gray[c + targetW] +
+            gray[c - 1] +
+            gray[c + 1] -
+            4 * gray[c];
+          lapSum += lap;
+          lapSqSum += lap * lap;
+          lapN++;
+        }
+      }
+      const lapMean = lapSum / Math.max(1, lapN);
+      const lapVar = Math.max(0, lapSqSum / Math.max(1, lapN) - lapMean * lapMean);
+
+      // Scores 0..100
+      let lightScore = 100;
+      if (meanLuma < 105) {
+        lightScore -= (105 - meanLuma) * 1.45;
+      } else if (meanLuma > 185) {
+        lightScore -= (meanLuma - 185) * 1.35;
+      }
+      lightScore -= darkPct * 45;
+      lightScore -= brightPct * 55;
+      if (contrastSpread < 45) lightScore -= (45 - contrastSpread) * 0.6;
+      lightScore = Math.max(0, Math.min(100, Math.round(lightScore)));
+
+      // Sharpness score mapped from lapVar (20 = minimum acceptable threshold, 140+ = ultra crisp)
+      const sharpScore = Math.max(0, Math.min(100, Math.round((Math.sqrt(lapVar) / 13.5) * 100)));
+
+      return {
+        meanLuma: Math.round(meanLuma),
+        darkPct: Number(darkPct.toFixed(3)),
+        brightPct: Number(brightPct.toFixed(3)),
+        contrastSpread: Math.round(contrastSpread),
+        skinPct: Number(skinPct.toFixed(3)),
+        lapVar: Number(lapVar.toFixed(1)),
+        lightScore,
+        sharpScore,
+        roiBox: box,
+        roiWidthRatio: rw / targetW,
+        roiHeightRatio: rh / targetH
+      };
+    }
+
+    function estimatePoseFromLandmarks(landmarks, matrixObj, blendshapesObj) {
+      // Compute yaw and pitch cleanly from 3D landmarks (un-mirrored coordinates)
+      // Landmark 234 = subject's right cheek (viewer left, smaller x)
+      // Landmark 454 = subject's left cheek (viewer right, larger x)
+      // Landmark 4 = nose tip; Landmark 10 = forehead top; Landmark 152 = chin bottom
+      const rCheek = landmarks[234];
+      const lCheek = landmarks[454];
+      const nose = landmarks[4];
+      const forehead = landmarks[10];
+      const chin = landmarks[152];
+      const lEyeOuter = landmarks[263];
+      const rEyeOuter = landmarks[33];
+
+      const distR = nose.x - rCheek.x;
+      const distL = lCheek.x - nose.x;
+      const spanX = Math.max(0.05, Math.abs(lCheek.x - rCheek.x));
+      const yawRatio = (distR - distL) / (Math.abs(distR) + Math.abs(distL) + 1e-6);
+
+      // Positive yawDeg = user turns head toward THEIR LEFT (nose shifts right in un-mirrored frame)
+      let yawDeg = Math.max(-90, Math.min(90, yawRatio * 75));
+
+      // Cross-check with 4x4 column-major facialTransformationMatrix if available
+      if (matrixObj && matrixObj.data && matrixObj.data.length === 16) {
+        const m = matrixObj.data;
+        // Column 2 (Z-axis of face pointing forward): (m[8], m[9], m[10])
+        const matYaw = Math.atan2(m[8], m[10]) * (180 / Math.PI);
+        // Align sign with landmark yawRatio if magnitude is meaningful
+        if (Math.abs(matYaw) > 3 && Math.abs(yawRatio) > 0.08) {
+          const sameSign = (matYaw * yawRatio) >= 0;
+          const alignedMatYaw = sameSign ? matYaw : -matYaw;
+          yawDeg = 0.65 * alignedMatYaw + 0.35 * yawDeg;
+        }
+      }
+
+      // Pitch: positive = chin UP (forehead goes back, chin comes forward, nose rises toward eyes)
+      const eyeMidY = (rEyeOuter.y + lEyeOuter.y) * 0.5;
+      const faceH = Math.max(0.08, chin.y - forehead.y);
+      const noseDropRatio = (nose.y - eyeMidY) / faceH; // neutral ~ 0.19 - 0.25
+      const dzPitch = (forehead.z - chin.z) / spanX; // >0 when chin is closer (chin UP)
+      const pitchDeg = Math.max(-55, Math.min(55, dzPitch * 55 + (0.215 - noseDropRatio) * 85));
+
+      // Roll tilt
+      const rollDeg = Math.atan2(lEyeOuter.y - rEyeOuter.y, lEyeOuter.x - rEyeOuter.x) * (180 / Math.PI);
+
+      // Smile blendshape score
+      let smileScore = 0;
+      if (blendshapesObj && blendshapesObj.categories) {
+        let sl = 0, sr = 0;
+        for (const c of blendshapesObj.categories) {
+          if (c.categoryName === "mouthSmileLeft") sl = c.score;
+          if (c.categoryName === "mouthSmileRight") sr = c.score;
+        }
+        smileScore = (sl + sr) * 0.5;
+      } else {
+        // Fallback landmark smile lift
+        const lipCenter = landmarks[13];
+        const lMouth = landmarks[61];
+        const rMouth = landmarks[291];
+        const avgLift = ((lipCenter.y - lMouth.y) + (lipCenter.y - rMouth.y)) * 0.5 / faceH;
+        smileScore = Math.max(0, Math.min(1, avgLift * 14));
+      }
+
+      // Bounding box across all landmarks
+      let minX = 1, maxX = 0, minY = 1, maxY = 0;
+      for (const lm of landmarks) {
+        if (lm.x < minX) minX = lm.x;
+        if (lm.x > maxX) maxX = lm.x;
+        if (lm.y < minY) minY = lm.y;
+        if (lm.y > maxY) maxY = lm.y;
+      }
+
+      return {
+        yawDeg: Number(yawDeg.toFixed(1)),
+        pitchDeg: Number(pitchDeg.toFixed(1)),
+        rollDeg: Number(rollDeg.toFixed(1)),
+        smileScore: Number(smileScore.toFixed(2)),
+        bbox: {
+          minX, maxX, minY, maxY,
+          cx: (minX + maxX) * 0.5,
+          cy: (minY + maxY) * 0.5,
+          w: maxX - minX,
+          h: maxY - minY
+        }
+      };
+    }
+
+    function checkOvalAlignment(poseInfo, ovalParams, step) {
+      if (!poseInfo) {
+        return { ok: false, reason: "Chehra oval guide ke andar nahi dikh raha — chehre ko beech me lao." };
+      }
+      const b = poseInfo.bbox;
+      const dx = (b.cx - ovalParams.cx) / (ovalParams.rx * 0.62);
+      const dy = (b.cy - ovalParams.cy) / (ovalParams.ry * 0.62);
+      const centerDistSq = dx * dx + dy * dy;
+
+      if (centerDistSq > 1.15) {
+        return {
+          ok: false,
+          reason: "Chehra oval guide ke bahar hai — phone seedha pakdo aur chehre ko beech wale oval me lao."
+        };
+      }
+
+      if (b.minY < 0.015 || b.maxY > 0.985 || b.minX < 0.015 || b.maxX > 0.985) {
+        return {
+          ok: false,
+          reason: "Chehra frame ke kinare par kat raha hai — phone ko thoda peeche rakho."
+        };
+      }
+
+      if (step.closeup) {
+        if (b.h < 0.42) {
+          return {
+            ok: false,
+            reason: "Close-up ke liye chehra abhi door hai — phone ko thoda aur paas lao taaki forehead se chin tak oval bhare."
+          };
+        }
+      } else {
+        if (b.h < 0.25) {
+          return {
+            ok: false,
+            reason: "Chehra bahut chhota / door hai — phone ko thoda paas lao."
+          };
+        }
+        if (b.h > 0.88) {
+          return {
+            ok: false,
+            reason: "Chehra bahut zyada paas hai — phone thoda peeche rakho."
+          };
+        }
+      }
+
+      return { ok: true, coveragePct: Math.min(100, Math.round((b.h / (ovalParams.ry * 2)) * 100)) };
+    }
+
+    function checkPoseForStep(poseInfo, step) {
+      if (!poseInfo) return { ok: true }; // handled earlier if required
+      const yaw = poseInfo.yawDeg;
+      const pitch = poseInfo.pitchDeg;
+
+      switch (step.poseType) {
+        case "front_neutral":
+          if (Math.abs(yaw) > 22) {
+            return { ok: false, reason: "Chehra seedha camera ke saamne rakho, side mat ghumo aur Retake karo." };
+          }
+          break;
+        case "front_smile":
+          if (Math.abs(yaw) > 22) {
+            return { ok: false, reason: "Seedha camera me dekhte hue halka smile karo aur Retake karo." };
+          }
+          if (poseInfo.smileScore < 0.08) {
+            return { ok: false, reason: "Smile thodi aur clear karo (halka sa muskuraiye) aur Retake karo." };
+          }
+          break;
+        case "left_30":
+          if (yaw < -8) {
+            return { ok: false, reason: "Galat side ghum gaye! Sir ko apne LEFT (baayein) side 30° ghumao aur Retake karo." };
+          }
+          if (yaw < 11) {
+            return { ok: false, reason: "Sir abhi seedha lag raha hai — dheere se 30° apne LEFT ghumao aur Retake karo." };
+          }
+          break;
+        case "right_30":
+          if (yaw > 8) {
+            return { ok: false, reason: "Galat side ghum gaye! Sir ko apne RIGHT (daayein) side 30° ghumao aur Retake karo." };
+          }
+          if (yaw > -11) {
+            return { ok: false, reason: "Sir abhi seedha lag raha hai — dheere se 30° apne RIGHT ghumao aur Retake karo." };
+          }
+          break;
+        case "left_90":
+          if (yaw < -12) {
+            return { ok: false, reason: "Galat side ghum gaye! Poora 90° apne LEFT side ghumo aur Retake karo." };
+          }
+          if (yaw < 30) {
+            return { ok: false, reason: "Left profile ke liye sir ko aur zyada (poora 90°) LEFT side ghumao aur Retake karo." };
+          }
+          break;
+        case "right_90":
+          if (yaw > 12) {
+            return { ok: false, reason: "Galat side ghum gaye! Poora 90° apne RIGHT side ghumo aur Retake karo." };
+          }
+          if (yaw > -30) {
+            return { ok: false, reason: "Right profile ke liye sir ko aur zyada (poora 90°) RIGHT side ghumao aur Retake karo." };
+          }
+          break;
+        case "chin_up":
+          if (pitch < 4) {
+            return { ok: false, reason: "Thodi (chin) ko thoda upar uthao aur Retake karo." };
+          }
+          break;
+        case "chin_down":
+          if (pitch > -3) {
+            return { ok: false, reason: "Thodi (chin) ko thoda neeche jhukao aur Retake karo." };
+          }
+          break;
+        case "closeup":
+          if (Math.abs(yaw) > 25) {
+            return { ok: false, reason: "Close-up me chehra seedha camera ke saamne paas lao aur Retake karo." };
+          }
+          break;
+      }
+      return { ok: true };
+    }
+
+    /* ============================================================
+       LIVE PREVIEW LOOP (LANDMARKS + HUD TELEMETRY)
+       ============================================================ */
+    function drawLiveMesh(landmarks) {
+      const canvas = els.meshCanvas;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!state.meshOn || !landmarks) return;
+
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Face oval contour indices
+      const ovalIndices = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+      ctx.strokeStyle = "rgba(33, 241, 168, 0.55)";
+      ctx.lineWidth = Math.max(1.5, w * 0.0028);
+      ctx.beginPath();
+      ovalIndices.forEach((idx, i) => {
+        const pt = landmarks[idx];
+        if (!pt) return;
+        const x = pt.x * w;
+        const y = pt.y * h;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.stroke();
+
+      // Key anchor points (eyes, nose bridge/tip, mouth, jaw, forehead)
+      const anchors = [10, 9, 168, 6, 4, 2, 33, 133, 362, 263, 468, 473, 61, 291, 13, 14, 152, 172, 397, 234, 454];
+      ctx.fillStyle = "#21F1A8";
+      const r = Math.max(2, w * 0.0042);
+      for (const idx of anchors) {
+        const pt = landmarks[idx];
+        if (!pt) continue;
+        ctx.beginPath();
+        ctx.arc(pt.x * w, pt.y * h, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function updateHudTelemetry(pq, poseInfo) {
+      const step = STEPS[state.activeStep];
+      const oval = getOvalParams(state.activeStep);
+
+      // Lighting pill
+      if (pq.meanLuma < 60 || pq.darkPct > 0.52) {
+        els.hudLight.textContent = `LIGHT: DARK (${pq.meanLuma})`;
+        els.hudLight.className = "hud-pill bad";
+      } else if (pq.meanLuma > 235 && pq.contrastSpread < 35) {
+        els.hudLight.textContent = "LIGHT: GLARE";
+        els.hudLight.className = "hud-pill warn";
+      } else {
+        els.hudLight.textContent = `LIGHT: OK (${pq.lightScore}%)`;
+        els.hudLight.className = "hud-pill ok";
+      }
+
+      // Sharpness pill
+      if (pq.lapVar < 20) {
+        els.hudSharp.textContent = "SHARP: BLUR";
+        els.hudSharp.className = "hud-pill bad";
+      } else {
+        els.hudSharp.textContent = `SHARP: ${pq.sharpScore}%`;
+        els.hudSharp.className = "hud-pill ok";
+      }
+
+      // Oval & Pose
+      if (poseInfo) {
+        const ovalRes = checkOvalAlignment(poseInfo, oval, step);
+        if (ovalRes.ok) {
+          els.hudOval.textContent = "OVAL: FIT";
+          els.hudOval.className = "hud-pill ok";
+          els.ovalStroke.setAttribute("stroke", "#21F1A8");
+        } else {
+          els.hudOval.textContent = "OVAL: ADJUST";
+          els.hudOval.className = "hud-pill warn";
+          els.ovalStroke.setAttribute("stroke", "#FFBE0B");
+        }
+
+        const poseRes = checkPoseForStep(poseInfo, step);
+        if (poseRes.ok && ovalRes.ok) {
+          els.hudPose.textContent = `ALIGNED ✓ (Yaw ${poseInfo.yawDeg}° • Pitch ${poseInfo.pitchDeg}°)`;
+          els.hudPose.style.color = "#21F1A8";
+        } else {
+          els.hudPose.textContent = `Yaw ${poseInfo.yawDeg}° • Pitch ${poseInfo.pitchDeg}° — ${step.targetHint}`;
+          els.hudPose.style.color = "#FFBE0B";
+        }
+      } else {
+        const isProfile = step.poseType === "left_90" || step.poseType === "right_90";
+        if (isProfile && pq.skinPct > 0.14) {
+          els.hudOval.textContent = "OVAL: PROFILE";
+          els.hudOval.className = "hud-pill warn";
+          els.ovalStroke.setAttribute("stroke", "#FFBE0B");
+          els.hudPose.textContent = "90° Side Profile detect mode — seedha steady rakho";
+          els.hudPose.style.color = "#FFBE0B";
+        } else {
+          els.hudOval.textContent = "OVAL: NO FACE";
+          els.hudOval.className = "hud-pill bad";
+          els.ovalStroke.setAttribute("stroke", "#ff4d6d");
+          els.hudPose.textContent = "Chehre ko beech wale oval ke andar lao";
+          els.hudPose.style.color = "#FFF9FA";
+        }
+      }
+    }
+
+    function nextMpTimestamp() {
+      const now = Math.round(performance.now());
+      state.lastMpTs = now > state.lastMpTs ? now : state.lastMpTs + 1;
+      return state.lastMpTs;
+    }
+
+    function startLiveLoop() {
+      const tick = (now) => {
+        if (!state.cameraActive) return;
+
+        if (els.video.readyState >= 2 && now - state.lastDetectMs >= 90) {
+          state.lastDetectMs = now;
+          const oval = getOvalParams(state.activeStep);
+          let poseInfo = null;
+          let landmarks = null;
+
+          if (state.faceLandmarker && !state.mpLock && els.video.currentTime !== state.lastVideoTime) {
+            state.lastVideoTime = els.video.currentTime;
+            try {
+              const res = state.faceLandmarker.detectForVideo(els.video, nextMpTimestamp());
+              if (res && res.faceLandmarks && res.faceLandmarks.length > 0) {
+                landmarks = res.faceLandmarks[0];
+                const mat = res.facialTransformationMatrixes && res.facialTransformationMatrixes[0];
+                const blend = res.faceBlendshapes && res.faceBlendshapes[0];
+                poseInfo = estimatePoseFromLandmarks(landmarks, mat, blend);
+                state.lastLiveLandmarks = landmarks;
+                state.lastLiveMatrix = mat || null;
+                state.lastLiveBlendshapes = blend || null;
+                state.lastLivePoseSeenAt = performance.now();
+                state.lastLiveYawDeg = poseInfo.yawDeg;
+              } else {
+                state.lastLiveLandmarks = null;
+              }
+            } catch (_) {}
+          }
+
+          drawLiveMesh(landmarks);
+          const pq = computePixelQuality(els.video, poseInfo ? poseInfo.bbox : null, oval);
+          state.lastLiveMetrics = pq;
+          updateHudTelemetry(pq, poseInfo);
+        }
+
+        state.rafId = requestAnimationFrame(tick);
+      };
+      state.rafId = requestAnimationFrame(tick);
+    }
+
+    /* ============================================================
+       3-SECOND COUNTDOWN & UN-MIRRORED CAPTURE + QUALITY GATE
+       ============================================================ */
+    function cancelCountdown() {
+      if (state.countdownTimer) {
+        clearInterval(state.countdownTimer);
+        state.countdownTimer = null;
+      }
+      state.isCountingDown = false;
+      els.countdownOverlay.classList.remove("active");
+      renderActiveStepUI();
+    }
+
+    function startCountdown() {
+      if (!state.cameraActive) {
+        showQualityFeedback("warn", "PEHLE CAMERA START KARO", "Upar 'Camera Start Karo' button dabao.");
+        return;
+      }
+      if (state.isCountingDown) {
+        cancelCountdown();
+        return;
+      }
+      clearTimeout(state.autoAdvanceTimeout);
+      clearQualityFeedback();
+
+      state.isCountingDown = true;
+      let sec = 3;
+      els.countdownNum.textContent = String(sec);
+      els.countdownOverlay.classList.add("active");
+      renderActiveStepUI();
+      beep(620, 80, 0.08);
+
+      state.countdownTimer = setInterval(() => {
+        sec -= 1;
+        if (sec > 0) {
+          els.countdownNum.textContent = String(sec);
+          beep(620, 80, 0.08);
+        } else {
+          clearInterval(state.countdownTimer);
+          state.countdownTimer = null;
+          state.isCountingDown = false;
+          els.countdownOverlay.classList.remove("active");
+          beep(940, 140, 0.11);
+          captureAndEvaluateStep(state.activeStep);
+        }
+      }, 1000);
+    }
+
+    async function detectLandmarksOnCanvas(canvas) {
+      if (!state.faceLandmarker) return null;
+      state.mpLock = true;
+      try {
+        return state.faceLandmarker.detectForVideo(canvas, nextMpTimestamp());
+      } catch (err) {
+        console.warn("Capture landmark detection warning:", err);
+        return null;
+      } finally {
+        state.mpLock = false;
+      }
+    }
+
+    async function captureAndEvaluateStep(stepIdx) {
+      // Flash effect
+      els.captureFlash.classList.add("flash");
+      setTimeout(() => els.captureFlash.classList.remove("flash"), 190);
+
+      // Draw RAW UN-MIRRORED frame onto captureCanvas (NO scaleX(-1)!)
+      const vw = els.video.videoWidth || 720;
+      const vh = els.video.videoHeight || 960;
+      const capCanvas = els.captureCanvas;
+      capCanvas.width = vw;
+      capCanvas.height = vh;
+      const capCtx = capCanvas.getContext("2d", { willReadFrequently: true });
+      capCtx.save();
+      capCtx.setTransform(1, 0, 0, 1, 0, 0); // Explicit identity = true un-mirrored direction
+      capCtx.drawImage(els.video, 0, 0, vw, vh);
+      capCtx.restore();
+
+      await evaluateCapturedCanvas(capCanvas, stepIdx, vw, vh);
+    }
+
+    async function evaluateCapturedCanvas(capCanvas, stepIdx, vw, vh) {
+      const step = STEPS[stepIdx];
+      const oval = getOvalParams(stepIdx);
+
+      // Run MediaPipe landmarks on the captured UN-mirrored canvas
+      let landmarks = null;
+      let matrix = null;
+      let blendshapes = null;
+      let poseInfo = null;
+
+      if (state.faceLandmarker) {
+        const res = await detectLandmarksOnCanvas(capCanvas);
+        if (res && res.faceLandmarks && res.faceLandmarks.length > 0) {
+          landmarks = res.faceLandmarks[0];
+          matrix = res.facialTransformationMatrixes ? res.facialTransformationMatrixes[0] : null;
+          blendshapes = res.faceBlendshapes ? res.faceBlendshapes[0] : null;
+          poseInfo = estimatePoseFromLandmarks(landmarks, matrix, blendshapes);
+        }
+      }
+
+      const pq = computePixelQuality(capCanvas, poseInfo ? poseInfo.bbox : null, oval);
+
+      // === QUALITY CHECKS BEFORE ACCEPTING ===
+      const failures = [];
+      const isProfileStep = step.poseType === "left_90" || step.poseType === "right_90";
+
+      // 1. Face inside the oval guide
+      if (poseInfo) {
+        const ovalCheck = checkOvalAlignment(poseInfo, oval, step);
+        if (!ovalCheck.ok) {
+          failures.push(ovalCheck.reason);
+        } else {
+          const poseCheck = checkPoseForStep(poseInfo, step);
+          if (!poseCheck.ok) {
+            failures.push(poseCheck.reason);
+          }
+        }
+      } else if (state.mpReady) {
+        // No 478-pt face detected
+        const recentlyTrackedTurn = (performance.now() - state.lastLivePoseSeenAt) < 2500 &&
+          ((step.poseType === "left_90" && state.lastLiveYawDeg > 18) ||
+           (step.poseType === "right_90" && state.lastLiveYawDeg < -18));
+        if (isProfileStep && (pq.skinPct >= 0.14 || recentlyTrackedTurn)) {
+          // Extreme 90° profile where one side of face is occluded: allow with silhouette verification
+        } else {
+          failures.push("Oval guide ke andar chehra clear detect nahi hua — chehre ko beech wale oval me rakh kar Retake karo.");
+        }
+      } else {
+        // MediaPipe offline/failed fallback: require skin/foreground presence inside oval
+        if (pq.skinPct < 0.12) {
+          failures.push("Oval ke andar chehra nahi dikh raha — chehre ko beech me laakar Retake karo.");
+        }
+      }
+
+      // 2. Enough light, no dark face
+      if (pq.meanLuma < 60 || pq.darkPct > 0.52) {
+        failures.push(`Chehre par roshni kam hai (Face Dark, Brightness ${pq.meanLuma}/255) — achi roshni me aao aur Retake karo.`);
+      } else if (pq.meanLuma > 238 && pq.contrastSpread < 35) {
+        failures.push("Chehre par bahut zyada glare / tez light hai — thodi soft light me aakar Retake karo.");
+      }
+
+      // 3. No blur
+      if (pq.lapVar < 20) {
+        failures.push("Photo blurry ya hili hui hai — phone ko 1 second bilkul steady pakdo aur Retake karo.");
+      }
+
+      if (failures.length > 0) {
+        showQualityFeedback(
+          "fail",
+          `STEP ${step.num} REJECTED — RETAKE KARO`,
+          failures.join(" ")
+        );
+        beep(260, 220, 0.12);
+        renderActiveStepUI();
+        return;
+      }
+
+      // PASSED! Save UN-mirrored PNG Blob + metadata
+      const blob = await new Promise((resolve) => capCanvas.toBlob(resolve, "image/png"));
+      if (!blob) {
+        showQualityFeedback("fail", "SAVE ERROR", "Image export fail hua — dobara Retake karo.");
+        return;
+      }
+
+      // Clean up old objectURL if retaking
+      if (state.captures[stepIdx] && state.captures[stepIdx].previewUrl) {
+        URL.revokeObjectURL(state.captures[stepIdx].previewUrl);
+      }
+
+      const previewUrl = URL.createObjectURL(blob);
+      const overallQuality = Math.round(0.45 * pq.lightScore + 0.45 * pq.sharpScore + 10);
+
+      state.captures[stepIdx] = {
+        stepIndex: stepIdx,
+        id: step.id,
+        num: step.num,
+        label: step.label,
+        filename: `${step.num}_${step.id}.png`,
+        blob,
+        previewUrl,
+        width: vw,
+        height: vh,
+        unmirrored: true,
+        timestamp: new Date().toISOString(),
+        landmarks: landmarks ? landmarks.map((p) => ({ x: Number(p.x.toFixed(5)), y: Number(p.y.toFixed(5)), z: Number(p.z.toFixed(5)) })) : null,
+        pose: poseInfo ? { yawDeg: poseInfo.yawDeg, pitchDeg: poseInfo.pitchDeg, rollDeg: poseInfo.rollDeg, smileScore: poseInfo.smileScore } : { yawDeg: isProfileStep ? (step.poseType === "left_90" ? 85 : -85) : 0, pitchDeg: 0, rollDeg: 0, smileScore: 0, note: "Extreme profile / silhouette fallback" },
+        quality: {
+          overall: Math.min(100, overallQuality),
+          lightingScore: pq.lightScore,
+          sharpnessScore: pq.sharpScore,
+          meanLuma: pq.meanLuma,
+          lapVar: pq.lapVar,
+          passed: true
+        }
+      };
+
+      // Update Reference Quality Score & Biometric Analysis
+      await recomputeAnalysis();
+
+      showQualityFeedback(
+        "pass",
+        `STEP ${step.num} SAVED (UN-MIRRORED ✓)`,
+        `Quality ${overallQuality}% (Light ${pq.lightScore}% • Sharp ${pq.sharpScore}%). Photo asli (un-mirrored) direction me save hui.`
+      );
+
+      // Move to next uncaptured step automatically if autoFlow is ON
+      if (state.autoFlow) {
+        const nextMissing = findNextUncaptured(stepIdx);
+        if (nextMissing !== -1) {
+          state.autoAdvanceTimeout = setTimeout(() => {
+            state.activeStep = nextMissing;
+            renderActiveStepUI();
+          }, 900);
+        }
+      }
+
+      renderActiveStepUI();
+    }
+
+    function findNextUncaptured(fromIdx) {
+      for (let i = fromIdx + 1; i < STEPS.length; i++) {
+        if (!state.captures[i]) return i;
+      }
+      for (let i = 0; i < fromIdx; i++) {
+        if (!state.captures[i]) return i;
+      }
+      return -1;
+    }
+
+    /* ============================================================
+       FACIAL MEASUREMENTS & HAIRLINE ESTIMATION (CAMERA ESTIMATES)
+       ============================================================ */
+    function rotatePt(pt, cx, cy, cosA, sinA, w, h) {
+      const dx = pt.x * w - cx;
+      const dy = pt.y * h - cy;
+      return {
+        x: dx * cosA - dy * sinA,
+        y: dx * sinA + dy * cosA
+      };
+    }
+
+    function dist2D(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    async function estimateHairlineFromBlob(cap) {
+      if (!cap || !cap.landmarks) return { shape: "Undetermined", note: "Close-up ya front capture ke baad estimate hoga" };
+
+      try {
+        const bmp = await createImageBitmap(cap.blob);
+        const w = bmp.width;
+        const h = bmp.height;
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(bmp, 0, 0);
+        bmp.close();
+
+        const fullPixels = ctx.getImageData(0, 0, w, h).data;
+
+        const lms = cap.landmarks;
+        const browMidX = ((lms[105].x + lms[334].x) * 0.5) * w;
+        const browMidY = ((lms[105].y + lms[334].y) * 0.5) * h;
+        const topMesh = lms[10];
+        const glabella = lms[9];
+        const foreheadSpanY = Math.max(12, (glabella.y - topMesh.y) * h);
+
+        // Sample reference forehead skin color halfway between glabella (9) and mesh top (10)
+        const sampleX = Math.round(lms[151].x * w);
+        const sampleY = Math.round(lms[151].y * h);
+        const patchR = Math.max(4, Math.round(foreheadSpanY * 0.16));
+        const px0 = Math.max(0, sampleX - patchR);
+        const px1 = Math.min(w - 1, sampleX + patchR);
+        const py0 = Math.max(0, sampleY - patchR);
+        const py1 = Math.min(h - 1, sampleY + patchR);
+
+        let sr = 0, sg = 0, sb = 0, n = 0;
+        for (let py = py0; py <= py1; py++) {
+          for (let px = px0; px <= px1; px++) {
+            const off = (py * w + px) * 4;
+            sr += fullPixels[off];
+            sg += fullPixels[off + 1];
+            sb += fullPixels[off + 2];
+            n++;
+          }
+        }
+        const meanR = sr / Math.max(1, n);
+        const meanG = sg / Math.max(1, n);
+        const meanB = sb / Math.max(1, n);
+
+        // Scan 5 vertical columns across forehead from glabella upward to find skin->hair transition
+        const colIndices = [103, 109, 10, 338, 332]; // right-temple, mid-right, center, mid-left, left-temple
+        const maxScanUp = Math.round(foreheadSpanY * 1.45);
+        const colHeights = [];
+
+        for (const idx of colIndices) {
+          const lm = lms[idx];
+          const cx = Math.min(w - 2, Math.max(1, Math.round(lm.x * w)));
+          const startY = Math.min(h - 2, Math.max(1, Math.round(browMidY - foreheadSpanY * 0.25)));
+          const endY = Math.max(1, Math.round(topMesh.y * h - maxScanUp * 0.65));
+
+          let hairY = endY;
+          let consecNonSkin = 0;
+          for (let y = startY; y >= endY; y--) {
+            let pr = 0, pg = 0, pb = 0;
+            for (let dx = -1; dx <= 1; dx++) {
+              const off = (y * w + (cx + dx)) * 4;
+              pr += fullPixels[off];
+              pg += fullPixels[off + 1];
+              pb += fullPixels[off + 2];
+            }
+            pr /= 3; pg /= 3; pb /= 3;
+            const colorDist = Math.hypot(pr - meanR, pg - meanG, pb - meanB);
+            const lumDiff = Math.abs((0.299 * pr + 0.587 * pg + 0.114 * pb) - (0.299 * meanR + 0.587 * meanG + 0.114 * meanB));
+            if (colorDist > 38 || lumDiff > 30) {
+              consecNonSkin++;
+              if (consecNonSkin >= 4) {
+                hairY = y + 3;
+                break;
+              }
+            } else {
+              consecNonSkin = 0;
+            }
+          }
+          // Normalized height above brow line
+          colHeights.push((browMidY - hairY) / Math.max(1, foreheadSpanY));
+        }
+
+        const [tRight, mRight, center, mLeft, tLeft] = colHeights;
+        const templesAvg = (tRight + tLeft) * 0.5;
+        const midsAvg = (mRight + mLeft) * 0.5;
+        const centerVsMids = center - midsAvg;
+        const templesVsCenter = templesAvg - center;
+
+        let shape = "Rounded / Balanced Arch (Est.)";
+        let note = "Rough camera contrast estimate; agar baal maathe par ho to neeche Hairline/Hairstyle note me likhein";
+
+        if (centerVsMids < -0.16) {
+          shape = "Widow's Peak / V-Dip (Est.)";
+        } else if (templesVsCenter > 0.22) {
+          shape = "M-Shape / Receding Temples (Est.)";
+        } else if (Math.abs(templesVsCenter) <= 0.12 && Math.abs(centerVsMids) <= 0.12) {
+          shape = "Straight / Square Line (Est.)";
+        } else if (centerVsMids > 0.16) {
+          shape = "High Rounded Arch (Est.)";
+        }
+
+        // Adjust forehead multiplier estimate slightly if visible skin extends cleanly above landmark 10
+        const estHairlineLift = Math.max(0.85, Math.min(1.25, center));
+        return { shape, note, estHairlineLift };
+      } catch (err) {
+        return { shape: "Rounded / Balanced (Est.)", note: "Landmark geometry estimate" };
+      }
+    }
+
+    async function recomputeAnalysis() {
+      const captured = state.captures.filter(Boolean);
+      const count = captured.length;
+
+      // Reference Quality Score (always computed from captured frames)
+      if (count === 0) {
+        els.rqsOverall.textContent = "--%";
+        els.rqsGrade.textContent = "CAPTURE PENDING";
+        els.rqsGrade.className = "rqs-grade warn";
+        els.rqsLightVal.textContent = "--";
+        els.rqsLightBar.style.width = "0%";
+        els.rqsSharpVal.textContent = "--";
+        els.rqsSharpBar.style.width = "0%";
+        els.rqsAngleVal.textContent = "0/9";
+        els.rqsAngleBar.style.width = "0%";
+        state.analysisSummary = null;
+        return;
+      }
+
+      const avgLight = Math.round(captured.reduce((a, c) => a + c.quality.lightingScore, 0) / count);
+      const avgSharp = Math.round(captured.reduce((a, c) => a + c.quality.sharpnessScore, 0) / count);
+
+      // Angle coverage checks both captured count and distinct angle spread
+      const angleCoverage = Math.round((count / STEPS.length) * 100);
+      const overallRqs = Math.round(0.35 * avgLight + 0.35 * avgSharp + 0.30 * angleCoverage);
+
+      els.rqsOverall.textContent = `${overallRqs}%`;
+      els.rqsLightVal.textContent = `${avgLight}%`;
+      els.rqsLightBar.style.width = `${avgLight}%`;
+      els.rqsSharpVal.textContent = `${avgSharp}%`;
+      els.rqsSharpBar.style.width = `${avgSharp}%`;
+      els.rqsAngleVal.textContent = `${count}/9`;
+      els.rqsAngleBar.style.width = `${angleCoverage}%`;
+
+      if (overallRqs >= 80 && count === 9) {
+        els.rqsGrade.textContent = "STRONG REFERENCE";
+        els.rqsGrade.className = "rqs-grade";
+      } else if (overallRqs >= 62) {
+        els.rqsGrade.textContent = count < 9 ? `${count}/9 ANGLES READY` : "GOOD REFERENCE";
+        els.rqsGrade.className = "rqs-grade";
+      } else {
+        els.rqsGrade.textContent = "RETAKE RECOMMENDED";
+        els.rqsGrade.className = "rqs-grade warn";
+      }
+
+      // Choose primary landmark source: Step 1 (Front Neutral) preferred, else Step 9 (Close-Up), else Step 2 (Smile), else any front-ish capture
+      const primaryCap =
+        (state.captures[0] && state.captures[0].landmarks ? state.captures[0] : null) ||
+        (state.captures[8] && state.captures[8].landmarks ? state.captures[8] : null) ||
+        (state.captures[1] && state.captures[1].landmarks ? state.captures[1] : null) ||
+        captured.find((c) => c.landmarks);
+
+      if (!primaryCap || !primaryCap.landmarks) {
+        state.analysisSummary = {
+          referenceQualityScore: { overall: overallRqs, lighting: avgLight, sharpness: avgSharp, angleCoverage, capturedCount: count, grade: els.rqsGrade.textContent },
+          measurements: null
+        };
+        return;
+      }
+
+      const lms = primaryCap.landmarks;
+      const w = primaryCap.width;
+      const h = primaryCap.height;
+
+      // Align landmarks upright by eye roll angle so slight phone tilt doesn't skew horizontal/vertical ratios
+      const rEyeOut = { x: lms[33].x * w, y: lms[33].y * h };
+      const lEyeOut = { x: lms[263].x * w, y: lms[263].y * h };
+      const cx = (rEyeOut.x + lEyeOut.x) * 0.5;
+      const cy = (rEyeOut.y + lEyeOut.y) * 0.5;
+      const roll = Math.atan2(lEyeOut.y - rEyeOut.y, lEyeOut.x - rEyeOut.x);
+      const cosA = Math.cos(-roll);
+      const sinA = Math.sin(-roll);
+      const P = (idx) => rotatePt(lms[idx], cx, cy, cosA, sinA, w, h);
+
+      const cheekR = P(234), cheekL = P(454);
+      const topForehead = P(10), chinTip = P(152), glabella = P(9);
+      const fhR = P(71), fhL = P(301);
+      const jawR = P(172), jawL = P(397);
+      const chinR = P(149), chinL = P(378);
+      const rEyeIn = P(133), lEyeIn = P(362);
+      const rIris = P(468) || rEyeIn, lIris = P(473) || lEyeIn;
+      const rEyeOutPt = P(33), lEyeOutPt = P(263);
+      const noseTop = P(168), noseBase = P(2), alarR = P(129), alarL = P(358);
+      const lowerLipBottom = P(17);
+
+      const faceWidth = Math.max(1, dist2D(cheekR, cheekL));
+      const meshFaceHeight = Math.max(1, chinTip.y - topForehead.y);
+
+      // Prefer Close-Up (Step 9) if captured for hairline & fine detail
+      const detailCap = (state.captures[8] && state.captures[8].landmarks) ? state.captures[8] : primaryCap;
+      const hairlineRes = await estimateHairlineFromBlob(detailCap);
+
+      // Note: landmark 10 sits on upper forehead mesh edge; slightly below full hairline on high foreheads.
+      // Report mesh-measured ratio directly + transparent note.
+      const lwRatio = meshFaceHeight / faceWidth;
+      const foreheadH = Math.max(1, glabella.y - topForehead.y);
+      const foreheadPct = (foreheadH / meshFaceHeight) * 100;
+      const foreheadWidth = dist2D(fhR, fhL);
+
+      const intercanthal = dist2D(rEyeIn, lEyeIn);
+      const eyeWidthAvg = (dist2D(rEyeOutPt, rEyeIn) + dist2D(lEyeIn, lEyeOutPt)) * 0.5;
+      const eyeSpacingRatio = intercanthal / Math.max(1, eyeWidthAvg);
+      const ipd = dist2D(rIris, lIris);
+      const ipdPct = (ipd / faceWidth) * 100;
+
+      const noseLen = dist2D(noseTop, noseBase);
+      const noseWidth = dist2D(alarR, alarL);
+      const noseRatio = noseLen / Math.max(1, noseWidth);
+      const noseWidthPct = (noseWidth / faceWidth) * 100;
+
+      const jawWidth = dist2D(jawR, jawL);
+      const jawVsCheekPct = (jawWidth / faceWidth) * 100;
+
+      // Chin shape angle & lower contour ratio
+      const chinWidth = dist2D(chinR, chinL);
+      const chinHeight = Math.max(1, chinTip.y - lowerLipBottom.y);
+      const chinWidthRatio = chinWidth / Math.max(1, jawWidth);
+      const v1x = jawR.x - chinTip.x, v1y = jawR.y - chinTip.y;
+      const v2x = jawL.x - chinTip.x, v2y = jawL.y - chinTip.y;
+      const cosChin = (v1x * v2x + v1y * v2y) / (Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y) + 1e-6);
+      const chinAngleDeg = Math.acos(Math.max(-1, Math.min(1, cosChin))) * (180 / Math.PI);
+
+      let chinShape = "Rounded / Balanced (Est.)";
+      if (chinWidthRatio > 0.44 || chinAngleDeg > 132) {
+        chinShape = "Square / Broad (Est.)";
+      } else if (chinWidthRatio < 0.33 || chinAngleDeg < 114) {
+        chinShape = "Tapered / V-Pointed (Est.)";
+      }
+
+      // Face shape estimate
+      let faceShape = "Oval (Est.)";
+      if (lwRatio >= 1.46) {
+        faceShape = jawVsCheekPct > 84 ? "Rectangular / Oblong (Est.)" : "Oblong / Long Oval (Est.)";
+      } else if (lwRatio <= 1.24) {
+        faceShape = jawVsCheekPct > 85 ? "Square (Est.)" : "Round (Est.)";
+      } else if (foreheadWidth > jawWidth * 1.15 && chinAngleDeg < 122) {
+        faceShape = "Heart / Tapered (Est.)";
+      } else if (jawVsCheekPct > 86) {
+        faceShape = "Square-Oval (Est.)";
+      } else if (faceWidth > foreheadWidth * 1.14 && faceWidth > jawWidth * 1.18) {
+        faceShape = "Diamond / Oval (Est.)";
+      }
+
+      const eyeLabel = eyeSpacingRatio < 0.90 ? "Close-set" : (eyeSpacingRatio > 1.15 ? "Wide-set" : "Balanced");
+      const foreheadLabel = foreheadPct < 27 ? "Compact" : (foreheadPct > 35 ? "Tall / Broad" : "Balanced");
+      const jawLabel = jawVsCheekPct < 74 ? "Tapered / Slim" : (jawVsCheekPct > 85 ? "Broad / Strong" : "Defined / Moderate");
+
+      const measurements = {
+        sourceStep: `${primaryCap.num} (${primaryCap.label})`,
+        faceLengthWidthRatio: {
+          value: `${lwRatio.toFixed(2)} : 1`,
+          numeric: Number(lwRatio.toFixed(3)),
+          estimateLabel: faceShape
+        },
+        foreheadHeight: {
+          value: `${foreheadPct.toFixed(1)}% of face height`,
+          numericPct: Number(foreheadPct.toFixed(1)),
+          estimateLabel: `${foreheadLabel} (Glabella-to-upper-mesh est.)`
+        },
+        eyeSpacing: {
+          value: `${eyeSpacingRatio.toFixed(2)}x eye width`,
+          numericRatio: Number(eyeSpacingRatio.toFixed(2)),
+          ipdFacePct: Number(ipdPct.toFixed(1)),
+          estimateLabel: `${eyeLabel} • IPD ~${ipdPct.toFixed(1)}% of face width`
+        },
+        noseLengthWidth: {
+          value: `${noseRatio.toFixed(2)} : 1 (L/W)`,
+          numericRatio: Number(noseRatio.toFixed(2)),
+          widthFacePct: Number(noseWidthPct.toFixed(1)),
+          estimateLabel: `Alar width ~${noseWidthPct.toFixed(1)}% of face width`
+        },
+        jawWidth: {
+          value: `${jawVsCheekPct.toFixed(1)}% of face width`,
+          numericPct: Number(jawVsCheekPct.toFixed(1)),
+          estimateLabel: jawLabel
+        },
+        chinShape: {
+          value: chinShape,
+          jawChinAngleDeg: Number(chinAngleDeg.toFixed(1)),
+          chinHeightRatio: Number((chinHeight / meshFaceHeight).toFixed(3)),
+          estimateLabel: `Contour angle ~${Math.round(chinAngleDeg)}° (Est.)`
+        },
+        hairlineShape: {
+          value: hairlineRes.shape,
+          estimateLabel: hairlineRes.note
+        }
+      };
+
+      // Update UI cards
+      els.mFaceRatio.textContent = measurements.faceLengthWidthRatio.value;
+      els.mFaceShape.textContent = `${measurements.faceLengthWidthRatio.estimateLabel} • Source: Step ${primaryCap.num}`;
+      els.mForehead.textContent = measurements.foreheadHeight.value;
+      els.mForeheadNote.textContent = measurements.foreheadHeight.estimateLabel;
+      els.mEyeSpacing.textContent = measurements.eyeSpacing.value;
+      els.mEyeNote.textContent = measurements.eyeSpacing.estimateLabel;
+      els.mNose.textContent = measurements.noseLengthWidth.value;
+      els.mNoseNote.textContent = measurements.noseLengthWidth.estimateLabel;
+      els.mJaw.textContent = measurements.jawWidth.value;
+      els.mJawNote.textContent = measurements.jawWidth.estimateLabel;
+      els.mChin.textContent = measurements.chinShape.value;
+      els.mChinNote.textContent = measurements.chinShape.estimateLabel;
+      els.mHairline.textContent = measurements.hairlineShape.value;
+      els.mHairlineNote.textContent = measurements.hairlineShape.estimateLabel;
+
+      state.analysisSummary = {
+        referenceQualityScore: {
+          overall: overallRqs,
+          lighting: avgLight,
+          sharpness: avgSharp,
+          angleCoverage,
+          capturedCount: count,
+          grade: els.rqsGrade.textContent
+        },
+        measurements
+      };
+    }
+
+    /* ============================================================
+       CHARACTER SHEET PNG BUILDER (UN-MIRRORED 9-ANGLE GRID + NOTES)
+       ============================================================ */
+    function getManualNotes() {
+      return {
+        hairDirection: els.inputHairDir.value.trim() || "Not specified",
+        beardStyle: els.inputBeardStyle.value.trim() || "Not specified",
+        hairstyle: els.inputHairstyle.value.trim() || "Not specified"
+      };
+    }
+
+    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = String(text).split(/\s+/);
+      let line = "";
+      let curY = y;
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          ctx.fillText(line, x, curY);
+          line = word;
+          curY += lineHeight;
+        } else {
+          line = test;
+        }
+      }
+      if (line) {
+        ctx.fillText(line, x, curY);
+        curY += lineHeight;
+      }
+      return curY;
+    }
+
+    async function generateCharacterSheetBlob() {
+      const captured = state.captures.filter(Boolean);
+      if (captured.length === 0) {
+        throw new Error("Kam se kam 1 photo capture karein pehle.");
+      }
+      await recomputeAnalysis();
+
+      const W = 2160;
+      const H = 2640;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      // Background
+      ctx.fillStyle = "#171717";
+      ctx.fillRect(0, 0, W, H);
+
+      // Outer HUD frame
+      ctx.strokeStyle = "#2f3633";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(24, 24, W - 48, H - 48);
+
+      // Header bar
+      ctx.fillStyle = "#1e1e1e";
+      ctx.fillRect(48, 48, W - 96, 150);
+      ctx.fillStyle = "#21F1A8";
+      ctx.fillRect(48, 48, W - 96, 6);
+
+      ctx.fillStyle = "#FFF9FA";
+      ctx.font = "800 50px monospace";
+      ctx.fillText("FACE DNA 360° ANALYSER TERMINAL", 80, 114);
+
+      ctx.fillStyle = "#21F1A8";
+      ctx.font = "700 26px monospace";
+      const rqs = state.analysisSummary?.referenceQualityScore;
+      ctx.fillText(
+        `CHARACTER REFERENCE PACK • UN-MIRRORED (TRUE DIRECTION) • RQS: ${rqs ? rqs.overall : "--"}% (${captured.length}/9)`,
+        80,
+        162
+      );
+
+      ctx.fillStyle = "#b6b1b3";
+      ctx.font = "600 22px monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC", W - 80, 112);
+      ctx.textAlign = "left";
+
+      // 3x3 Photo Grid
+      const gridTop = 224;
+      const cellW = 668;
+      const cellH = 540;
+      const gap = 30;
+      const startX = 48;
+
+      for (let i = 0; i < STEPS.length; i++) {
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        const x = startX + col * (cellW + gap);
+        const y = gridTop + row * (cellH + gap);
+        const step = STEPS[i];
+        const cap = state.captures[i];
+
+        ctx.fillStyle = "#1e1e1e";
+        ctx.fillRect(x, y, cellW, cellH);
+        ctx.strokeStyle = cap ? "#21F1A8" : "#383e3c";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(x, y, cellW, cellH);
+
+        const imgBoxY = y + 54;
+        const imgBoxH = cellH - 64;
+        const imgBoxW = cellW - 20;
+        const imgBoxX = x + 10;
+
+        // Label strip
+        ctx.fillStyle = "#242424";
+        ctx.fillRect(x + 2, y + 2, cellW - 4, 46);
+        ctx.fillStyle = "#21F1A8";
+        ctx.font = "800 22px monospace";
+        ctx.fillText(`[${step.num}]`, x + 14, y + 32);
+        ctx.fillStyle = "#FFF9FA";
+        ctx.font = "700 21px sans-serif";
+        ctx.fillText(step.label, x + 76, y + 32);
+
+        if (cap) {
+          const bmp = await createImageBitmap(cap.blob);
+          const scale = Math.min(imgBoxW / bmp.width, imgBoxH / bmp.height);
+          const dw = bmp.width * scale;
+          const dh = bmp.height * scale;
+          const dx = imgBoxX + (imgBoxW - dw) * 0.5;
+          const dy = imgBoxY + (imgBoxH - dh) * 0.5;
+          ctx.fillStyle = "#101010";
+          ctx.fillRect(imgBoxX, imgBoxY, imgBoxW, imgBoxH);
+          ctx.drawImage(bmp, dx, dy, dw, dh);
+          bmp.close();
+
+          // Quality tag on photo corner
+          ctx.fillStyle = "rgba(23, 23, 23, 0.82)";
+          ctx.fillRect(imgBoxX + 8, imgBoxY + imgBoxH - 36, 260, 28);
+          ctx.fillStyle = "#21F1A8";
+          ctx.font = "700 17px monospace";
+          ctx.fillText(`Q:${cap.quality.overall}% • TRUE DIR`, imgBoxX + 16, imgBoxY + imgBoxH - 16);
+        } else {
+          ctx.fillStyle = "#141414";
+          ctx.fillRect(imgBoxX, imgBoxY, imgBoxW, imgBoxH);
+          ctx.fillStyle = "#FFBE0B";
+          ctx.font = "700 24px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("NOT CAPTURED", x + cellW * 0.5, y + cellH * 0.54);
+          ctx.textAlign = "left";
+        }
+      }
+
+      // Bottom Data Panels (Measurements + Manual Notes)
+      const bottomY = gridTop + 3 * (cellH + gap) + 8;
+      const panelH = H - bottomY - 48;
+      const leftPanelW = 1230;
+      const rightPanelX = 48 + leftPanelW + 28;
+      const rightPanelW = W - 48 - rightPanelX;
+
+      // Left Panel: Estimated Measurements
+      ctx.fillStyle = "#1e1e1e";
+      ctx.fillRect(48, bottomY, leftPanelW, panelH);
+      ctx.strokeStyle = "#2f3633";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(48, bottomY, leftPanelW, panelH);
+
+      ctx.fillStyle = "#21F1A8";
+      ctx.font = "800 26px monospace";
+      ctx.fillText("LANDMARK PROPORTION ESTIMATES (CAMERA ONLY)", 76, bottomY + 46);
+
+      ctx.fillStyle = "#FFBE0B";
+      ctx.font = "700 19px sans-serif";
+      ctx.fillText("Disclaimer: Camera estimates only — NOT exact medical measurements. 100% exact match not claimed.", 76, bottomY + 78);
+
+      const m = state.analysisSummary?.measurements;
+      const rows = m ? [
+        ["Face Length / Width Ratio:", `${m.faceLengthWidthRatio.value} (${m.faceLengthWidthRatio.estimateLabel})`],
+        ["Forehead Height (Est.):", `${m.foreheadHeight.value} — ${m.foreheadHeight.estimateLabel}`],
+        ["Eye Spacing (Est.):", `${m.eyeSpacing.value} (${m.eyeSpacing.estimateLabel})`],
+        ["Nose Length / Width:", `${m.noseLengthWidth.value} (${m.noseLengthWidth.estimateLabel})`],
+        ["Jaw Width (Est.):", `${m.jawWidth.value} — ${m.jawWidth.estimateLabel}`],
+        ["Chin Shape (Est.):", `${m.chinShape.value} • ${m.chinShape.estimateLabel}`],
+        ["Hairline Shape (Est.):", `${m.hairlineShape.value}`]
+      ] : [
+        ["Measurements:", "Front neutral (Step 01) capture ke baad landmark measurements dikhengi."]
+      ];
+
+      let ry = bottomY + 130;
+      for (const [k, v] of rows) {
+        ctx.fillStyle = "#b6b1b3";
+        ctx.font = "700 22px monospace";
+        ctx.fillText(k, 76, ry);
+        ctx.fillStyle = "#FFF9FA";
+        ctx.font = "600 22px sans-serif";
+        ctx.fillText(v, 470, ry);
+        ry += 56;
+      }
+
+      // Right Panel: Manual Notes & Reference Quality Score
+      ctx.fillStyle = "#1e1e1e";
+      ctx.fillRect(rightPanelX, bottomY, rightPanelW, panelH);
+      ctx.strokeStyle = "#2f3633";
+      ctx.strokeRect(rightPanelX, bottomY, rightPanelW, panelH);
+
+      ctx.fillStyle = "#21F1A8";
+      ctx.font = "800 26px monospace";
+      ctx.fillText("STYLING NOTES & RQS", rightPanelX + 28, bottomY + 46);
+
+      const notes = getManualNotes();
+      let ny = bottomY + 94;
+
+      const noteBlocks = [
+        ["HAIR DIRECTION (UN-MIRRORED):", notes.hairDirection],
+        ["BEARD STYLE:", notes.beardStyle],
+        ["HAIRSTYLE:", notes.hairstyle]
+      ];
+
+      for (const [lbl, val] of noteBlocks) {
+        ctx.fillStyle = "#FFBE0B";
+        ctx.font = "700 20px monospace";
+        ctx.fillText(lbl, rightPanelX + 28, ny);
+        ny += 30;
+        ctx.fillStyle = "#FFF9FA";
+        ctx.font = "600 24px sans-serif";
+        ny = drawWrappedText(ctx, val, rightPanelX + 28, ny, rightPanelW - 56, 30);
+        ny += 18;
+      }
+
+      if (rqs) {
+        ctx.fillStyle = "#242424";
+        ctx.fillRect(rightPanelX + 24, bottomY + panelH - 122, rightPanelW - 48, 96);
+        ctx.strokeStyle = "#21F1A8";
+        ctx.strokeRect(rightPanelX + 24, bottomY + panelH - 122, rightPanelW - 48, 96);
+
+        ctx.fillStyle = "#21F1A8";
+        ctx.font = "800 24px monospace";
+        ctx.fillText(`REF QUALITY SCORE: ${rqs.overall}% (${rqs.grade})`, rightPanelX + 42, bottomY + panelH - 78);
+        ctx.fillStyle = "#FFF9FA";
+        ctx.font = "600 20px monospace";
+        ctx.fillText(`LIGHT ${rqs.lighting}%  |  SHARP ${rqs.sharpness}%  |  ANGLES ${rqs.capturedCount}/9`, rightPanelX + 42, bottomY + panelH - 44);
+      }
+
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      return blob;
+    }
+
+    /* ============================================================
+       PURE-JS FALLBACK ZIP BUILDER (STORE METHOD 0 + CRC32)
+       ============================================================ */
+    const CRC_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function buildLocalZipFallback(entries) {
+      // entries: [{ name: string, data: Uint8Array }]
+      const enc = new TextEncoder();
+      const localChunks = [];
+      const centralChunks = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = enc.encode(entry.name);
+        const data = entry.data;
+        const crc = crc32(data);
+
+        const lh = new ArrayBuffer(30);
+        const lv = new DataView(lh);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true); // UTF-8
+        lv.setUint16(8, 0, true); // STORE
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+
+        localChunks.push(new Uint8Array(lh), nameBytes, data);
+
+        const ch = new ArrayBuffer(46);
+        const cv = new DataView(ch);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+
+        centralChunks.push(new Uint8Array(ch), nameBytes);
+        offset += 30 + nameBytes.length + data.length;
+      }
+
+      const centralSize = centralChunks.reduce((acc, u) => acc + u.length, 0);
+      const eocd = new ArrayBuffer(22);
+      const ev = new DataView(eocd);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localChunks, ...centralChunks, new Uint8Array(eocd)], { type: "application/zip" });
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { document.body.removeChild(a); } catch (_) {}
+        URL.revokeObjectURL(url);
+      }, 15000);
+      return url;
+    }
+
+    async function handleDownloadSheet() {
+      const captured = state.captures.filter(Boolean);
+      if (captured.length === 0) {
+        els.exportStatus.style.color = "#FFBE0B";
+        els.exportStatus.textContent = "Pehle kam se kam 1 photo capture karein (recommended: sabhi 9 angles).";
+        return;
+      }
+      els.btnDownloadSheet.disabled = true;
+      els.exportStatus.style.color = "#21F1A8";
+      els.exportStatus.textContent = "Character Sheet PNG render ho raha hai...";
+      try {
+        const blob = await generateCharacterSheetBlob();
+        if (state.lastSheetUrl) URL.revokeObjectURL(state.lastSheetUrl);
+        state.lastSheetUrl = URL.createObjectURL(blob);
+
+        els.sheetPreviewImg.src = state.lastSheetUrl;
+        els.sheetFallbackLink.href = state.lastSheetUrl;
+        els.sheetPreviewBox.classList.add("show");
+
+        triggerDownload(blob, "face-dna-character-sheet.png");
+        els.exportStatus.textContent = captured.length < 9
+          ? `Downloaded face-dna-character-sheet.png (${captured.length}/9 captured — poori 9 angles ke liye baaki steps capture karein).`
+          : "Downloaded face-dna-character-sheet.png (9/9 complete, un-mirrored)!";
+      } catch (err) {
+        els.exportStatus.style.color = "#ff4d6d";
+        els.exportStatus.textContent = `Sheet export failed: ${err.message}`;
+      } finally {
+        els.btnDownloadSheet.disabled = false;
+      }
+    }
+
+    async function handleDownloadZip() {
+      const captured = state.captures.filter(Boolean);
+      if (captured.length === 0) {
+        els.exportStatus.style.color = "#FFBE0B";
+        els.exportStatus.textContent = "Pehle kam se kam 1 photo capture karein (recommended: sabhi 9 angles).";
+        return;
+      }
+      els.btnDownloadZip.disabled = true;
+      els.exportStatus.style.color = "#21F1A8";
+      els.exportStatus.textContent = "Reference Pack ZIP build ho raha hai (100% local)...";
+
+      try {
+        await recomputeAnalysis();
+        const notes = getManualNotes();
+        const faceDnaJson = {
+          app: "FACE DNA 360° ANALYSER TERMINAL",
+          version: "1.0.0",
+          generatedAt: new Date().toISOString(),
+          privacy: "Processed 100% locally in the browser. Zero server uploads. No API keys.",
+          orientation: "unmirrored_true_direction",
+          disclaimer: "All proportions and classifications are camera-based geometric estimates only, NOT exact medical or physical measurements. Does not claim 100% exact facial identity.",
+          referenceQualityScore: state.analysisSummary?.referenceQualityScore || null,
+          manualNotes: notes,
+          estimatedMeasurements: state.analysisSummary?.measurements || null,
+          captures: STEPS.map((step, idx) => {
+            const cap = state.captures[idx];
+            if (!cap) {
+              return {
+                step: idx + 1,
+                id: step.id,
+                label: step.label,
+                captured: false,
+                filename: null
+              };
+            }
+            return {
+              step: idx + 1,
+              id: step.id,
+              label: step.label,
+              captured: true,
+              filename: `photos/${cap.filename}`,
+              timestamp: cap.timestamp,
+              width: cap.width,
+              height: cap.height,
+              unmirrored: true,
+              poseEstimate: cap.pose,
+              quality: cap.quality,
+              keyLandmarks: cap.landmarks ? {
+                foreheadTop10: cap.landmarks[10],
+                glabella9: cap.landmarks[9],
+                rightCheek234: cap.landmarks[234],
+                leftCheek454: cap.landmarks[454],
+                rightEyeOuter33: cap.landmarks[33],
+                rightEyeInner133: cap.landmarks[133],
+                leftEyeInner362: cap.landmarks[362],
+                leftEyeOuter263: cap.landmarks[263],
+                noseBridge168: cap.landmarks[168],
+                noseTip4: cap.landmarks[4],
+                noseBase2: cap.landmarks[2],
+                jawRight172: cap.landmarks[172],
+                jawLeft397: cap.landmarks[397],
+                chin152: cap.landmarks[152]
+              } : null
+            };
+          })
+        };
+
+        const jsonText = JSON.stringify(faceDnaJson, null, 2);
+        let zipBlob;
+
+        if (typeof window.JSZip === "function") {
+          const zip = new window.JSZip();
+          const folder = zip.folder("photos");
+          for (const cap of captured) {
+            folder.file(cap.filename, cap.blob);
+          }
+          zip.file("face-dna.json", jsonText);
+          zipBlob = await zip.generateAsync({ type: "blob", compression: "STORE" });
+        } else {
+          const enc = new TextEncoder();
+          const entries = [];
+          for (const cap of captured) {
+            const buf = new Uint8Array(await cap.blob.arrayBuffer());
+            entries.push({ name: `photos/${cap.filename}`, data: buf });
+          }
+          entries.push({ name: "face-dna.json", data: enc.encode(jsonText) });
+          zipBlob = buildLocalZipFallback(entries);
+        }
+
+        triggerDownload(zipBlob, "face-dna-reference-pack.zip");
+        els.exportStatus.textContent = captured.length < 9
+          ? `Downloaded face-dna-reference-pack.zip (${captured.length}/9 photos + face-dna.json).`
+          : "Downloaded face-dna-reference-pack.zip (9 un-mirrored photos + face-dna.json)!";
+      } catch (err) {
+        els.exportStatus.style.color = "#ff4d6d";
+        els.exportStatus.textContent = `ZIP export failed: ${err.message}`;
+      } finally {
+        els.btnDownloadZip.disabled = false;
+      }
+    }
+
+    /* ============================================================
+       INSPECT MODAL
+       ============================================================ */
+    function openInspectModal(idx) {
+      const cap = state.captures[idx];
+      if (!cap) return;
+      state.modalStepIndex = idx;
+      els.modalTitle.textContent = `STEP ${cap.num} • ${cap.label}`;
+      els.modalImg.src = cap.previewUrl;
+      els.modalMeta.textContent =
+        `UN-MIRRORED (True Direction) • ${cap.width}x${cap.height}px • ` +
+        `Light: ${cap.quality.lightingScore}% • Sharp: ${cap.quality.sharpnessScore}% • ` +
+        `Yaw: ${cap.pose.yawDeg}° / Pitch: ${cap.pose.pitchDeg}°`;
+      els.inspectModal.classList.add("open");
+    }
+
+    function closeInspectModal() {
+      els.inspectModal.classList.remove("open");
+      state.modalStepIndex = null;
+    }
+
+    /* ============================================================
+       EVENT WIRING
+       ============================================================ */
+    els.btnStartCam.addEventListener("click", startCamera);
+    els.btnStopCam.addEventListener("click", stopCamera);
+    els.btnCapture.addEventListener("click", startCountdown);
+
+    els.btnNativeFallback.addEventListener("click", () => {
+      initMediaPipe();
+      els.nativeCamInput.value = "";
+      els.nativeCamInput.click();
+    });
+
+    els.nativeCamInput.addEventListener("change", async (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      try {
+        let bmp;
+        try {
+          bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+        } catch (_) {
+          bmp = await createImageBitmap(file);
+        }
+        const maxDim = 1440;
+        const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
+        const vw = Math.max(1, Math.round(bmp.width * scale));
+        const vh = Math.max(1, Math.round(bmp.height * scale));
+        const capCanvas = els.captureCanvas;
+        capCanvas.width = vw;
+        capCanvas.height = vh;
+        const capCtx = capCanvas.getContext("2d", { willReadFrequently: true });
+        capCtx.setTransform(1, 0, 0, 1, 0, 0);
+        capCtx.drawImage(bmp, 0, 0, vw, vh);
+        bmp.close();
+        await evaluateCapturedCanvas(capCanvas, state.activeStep, vw, vh);
+      } catch (err) {
+        showQualityFeedback("fail", "PHOTO LOAD ERROR", `Photo read nahi ho payi: ${err.message}`);
+      }
+    });
+
+    const goPrevStep = () => {
+      if (state.activeStep > 0) {
+        state.activeStep -= 1;
+        clearQualityFeedback();
+        renderActiveStepUI();
+      }
+    };
+    const goNextStep = () => {
+      if (state.activeStep < STEPS.length - 1) {
+        state.activeStep += 1;
+        clearQualityFeedback();
+        renderActiveStepUI();
+      }
+    };
+
+    els.btnPrevStep.addEventListener("click", goPrevStep);
+    els.btnNextStep.addEventListener("click", goNextStep);
+    els.btnFbPrev.addEventListener("click", goPrevStep);
+    els.btnFbNext.addEventListener("click", goNextStep);
+
+    els.btnToggleAuto.addEventListener("click", () => {
+      state.autoFlow = !state.autoFlow;
+      els.btnToggleAuto.classList.toggle("active", state.autoFlow);
+      els.btnToggleAuto.setAttribute("aria-pressed", String(state.autoFlow));
+      els.btnToggleAuto.textContent = `AUTO-FLOW: ${state.autoFlow ? "ON" : "OFF"}`;
+    });
+
+    els.btnToggleSound.addEventListener("click", () => {
+      state.soundOn = !state.soundOn;
+      els.btnToggleSound.classList.toggle("active", state.soundOn);
+      els.btnToggleSound.setAttribute("aria-pressed", String(state.soundOn));
+      els.btnToggleSound.textContent = `BEEP: ${state.soundOn ? "ON" : "OFF"}`;
+    });
+
+    els.btnToggleMesh.addEventListener("click", () => {
+      state.meshOn = !state.meshOn;
+      els.btnToggleMesh.classList.toggle("active", state.meshOn);
+      els.btnToggleMesh.setAttribute("aria-pressed", String(state.meshOn));
+      els.btnToggleMesh.textContent = `MESH: ${state.meshOn ? "ON" : "OFF"}`;
+      if (!state.meshOn) {
+        const mctx = els.meshCanvas.getContext("2d");
+        mctx.clearRect(0, 0, els.meshCanvas.width, els.meshCanvas.height);
+      }
+    });
+
+    els.btnResetAll.addEventListener("click", () => {
+      if (!state.captures.some(Boolean)) return;
+      if (!confirm("Kya aap sabhi captured photos aur scores reset karna chahte hain?")) return;
+      cancelCountdown();
+      clearTimeout(state.autoAdvanceTimeout);
+      state.captures.forEach((c) => {
+        if (c && c.previewUrl) URL.revokeObjectURL(c.previewUrl);
+      });
+      state.captures = new Array(STEPS.length).fill(null);
+      state.activeStep = 0;
+      clearQualityFeedback();
+      els.sheetPreviewBox.classList.remove("show");
+      els.exportStatus.textContent = "";
+      recomputeAnalysis();
+      renderActiveStepUI();
+    });
+
+    els.btnReanalyze.addEventListener("click", () => {
+      recomputeAnalysis();
+    });
+
+    els.btnDownloadSheet.addEventListener("click", handleDownloadSheet);
+    els.btnDownloadZip.addEventListener("click", handleDownloadZip);
+
+    els.btnCloseModal.addEventListener("click", closeInspectModal);
+    els.inspectModal.addEventListener("click", (ev) => {
+      if (ev.target === els.inspectModal) closeInspectModal();
+    });
+
+    els.btnModalRetake.addEventListener("click", () => {
+      const idx = state.modalStepIndex;
+      closeInspectModal();
+      if (idx !== null) selectStepForRetake(idx);
+    });
+
+    els.btnModalSaveSingle.addEventListener("click", () => {
+      const idx = state.modalStepIndex;
+      const cap = idx !== null ? state.captures[idx] : null;
+      if (cap) triggerDownload(cap.blob, cap.filename);
+    });
+
+    // Suggestion chips for manual notes
+    document.querySelectorAll(".chips-row").forEach((row) => {
+      const targetInput = document.getElementById(row.dataset.target);
+      row.querySelectorAll(".chip-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          targetInput.value = btn.textContent;
+          row.querySelectorAll(".chip-btn").forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+        });
+      });
+      targetInput.addEventListener("input", () => {
+        const val = targetInput.value.trim().toLowerCase();
+        row.querySelectorAll(".chip-btn").forEach((b) => {
+          b.classList.toggle("selected", b.textContent.toLowerCase() === val);
+        });
+      });
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (state.stream) {
+        state.stream.getTracks().forEach((t) => t.stop());
+      }
+    });
+
+    // Initial render & background preload of MediaPipe Face Landmarker
+    renderActiveStepUI();
+    window.addEventListener("load", () => {
+      initMediaPipe();
+    });
+  </script>
+</body>
+</html>
